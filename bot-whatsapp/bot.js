@@ -52,6 +52,7 @@ const MAPAS = {
   Stoneforest: { day: 'BOSQUE DE PIEDRA',   night: 'NOCHE DEL BOSQUE DE PIEDRA' },
   Volcano:     { day: 'CRISOL',             night: 'NOCHE DE CRISOL' },
   Countdown:   { day: 'CUENTA ATRÁS',       night: 'NOCHE DE CUENTA ATRÁS' },
+  Colossus:    { day: 'COLOSO',             night: 'NOCHE DE COLOSO' },
   Enclave:     { day: 'ENCLAVE' }
 };
 

@@ -467,6 +467,7 @@ const MAPAS = {
   Stoneforest: { base:'Bosque de Piedra',  day:'Bosque de Piedra',  night:'Noche del Bosque de Piedra',wall:'assets/wall-stoneforest.jpg' },
   Volcano:     { base:'Crisol',            day:'Crisol',            night:'Noche de crisol',                                                     wall:'assets/wall-volcano.jpg' },
   Countdown:   { base:'Cuenta atrás',      day:'Cuenta atrás',      night:'Noche de cuenta atrás',                                          wall:'assets/wall-countdown.jpg' },
+  Colossus:    { base:'Coloso',            day:'Coloso',            night:'Noche de coloso',                                                wall:'assets/wall-colossus.jpg' },
   Enclave:     { base:'Enclave',           day:'Enclave' }
 };
 
@@ -778,7 +779,7 @@ function renderSchedule(inicioActual) {
 
 // precarga de fondos para que el cambio de modo sea instantáneo
 ['bg-tdm','bg-as','bg-pt','bg-ctf','bg-vip'].forEach(n => { const i = new Image(); i.src = 'assets/' + n + '.png'; });
-['arctic','canyon','countdown','seastacks','stoneforest','volcano'].forEach(n => { const i = new Image(); i.src = 'assets/wall-' + n + '.jpg'; });
+['arctic','canyon','colossus','countdown','seastacks','stoneforest','volcano'].forEach(n => { const i = new Image(); i.src = 'assets/wall-' + n + '.jpg'; });
 
 render();
 setInterval(render, 250);

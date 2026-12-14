@@ -28,7 +28,7 @@ La página lo lee desde **`rotacion.json`**, por lo que muestra:
 - El **mapa de cada franja** en la lista de próximas rotaciones.
 - Nombres oficiales en español tomados de la localización del juego (`loc-es-ES.config`):
   Bosque de Piedra, Cañón carmesí (+ noche/amanecer), Tormenta desatada, Crisol,
-  Cuenta atrás, Rumbo al hielo (+ noche/nieve), Enclave.
+  Cuenta atrás, Rumbo al hielo (+ noche/nieve), Coloso, Enclave.
 
 ### Actualizar tras un parche del juego
 
@@ -235,6 +235,7 @@ Metal/
     ├── bg-vip.png
     ├── wall-arctic.jpg   # pantallas de carga de cada mapa (fondo de franja + miniaturas)
     ├── wall-canyon.jpg
+    ├── wall-colossus.jpg
     ├── wall-countdown.jpg
     ├── wall-seastacks.jpg
     ├── wall-stoneforest.jpg
