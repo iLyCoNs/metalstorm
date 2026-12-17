@@ -252,6 +252,25 @@
     color:#fff;opacity:.92;background:rgba(9,13,19,.55);
     padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);
   }
+  .chip .mapbox-mode-ico{
+    position:absolute;top:8px;right:9px;z-index:2;
+    width:32px;height:32px;border-radius:9px;
+    display:grid;place-items:center;
+    background:rgba(9,13,19,.74);
+    border:1px solid color-mix(in srgb, var(--mc, #ffbf29) 65%, rgba(255,255,255,.22));
+    box-shadow:0 3px 10px rgba(0,0,0,.68), 0 0 14px color-mix(in srgb, var(--mc, #ffbf29) 34%, transparent);
+    backdrop-filter:blur(4px);
+    -webkit-backdrop-filter:blur(4px);
+    pointer-events:auto;
+  }
+  .chip .mapbox-mode-ico i{
+    width:20px;height:20px;display:block;
+    background:var(--mc, #ffbf29);
+    -webkit-mask:var(--mi) center/contain no-repeat;
+    mask:var(--mi) center/contain no-repeat;
+    filter:drop-shadow(0 0 6px color-mix(in srgb, var(--mc, #ffbf29) 75%, transparent));
+  }
+  .chip .mapbox-mode-ico[hidden]{display:none}
   .chip .mapbox-name{
     font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;
     text-shadow:-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),0 2px 8px rgba(0,0,0,.85);
@@ -979,8 +998,8 @@
         <div class="desc" id="modeDesc">—</div>
 
         <div class="chips" id="chips" hidden>
-          <span class="chip" id="chipNow"><span class="mapbox-tag">Mapa actual</span><span class="mapbox-name" id="mapNow">—</span></span>
-          <span class="chip next" id="chipNext"><span class="mapbox-tag">Próximo mapa</span><span class="mapbox-name" id="mapNext">—</span></span>
+          <span class="chip" id="chipNow"><span class="mapbox-tag">Mapa actual</span><span class="mapbox-mode-ico" id="chipNowIco" hidden><i></i></span><span class="mapbox-name" id="mapNow">—</span></span>
+          <span class="chip next" id="chipNext"><span class="mapbox-tag">Próximo mapa</span><span class="mapbox-mode-ico" id="chipNextIco" hidden><i></i></span><span class="mapbox-name" id="mapNext">—</span></span>
         </div>
 
         <div class="timer-row">
@@ -1806,6 +1825,7 @@ const els = {
   evBanner:$('eventBanner'), evText:$('eventText'),
   chips:$('chips'), mapNow:$('mapNow'), mapNext:$('mapNext'),
   chipNow:$('chipNow'), chipNext:$('chipNext'),
+  chipNowIco:$('chipNowIco'), chipNextIco:$('chipNextIco'),
   // Ranked
   rStatusBox:$('rStatusBox'), rStatusLabel:$('rStatusLabel'),
   rStatusCountdown:$('rStatusCountdown'), rStatusSub:$('rStatusSub'),
@@ -1932,6 +1952,18 @@ function setFavicon(tag, color, isRanked) {
     x.fillText(String(tag).slice(0, 4), 32, 34);
     if (favLink) favLink.href = c.toDataURL('image/png');
   } catch (e) {}
+}
+
+function setChipModoIcon(el, modeInfo) {
+  if (!el) return;
+  if (!modeInfo || !modeInfo.icon) { el.hidden = true; return; }
+  const key = modeInfo.icon + '|' + modeInfo.color;
+  if (el.dataset.mkey === key) { el.hidden = false; return; }
+  el.dataset.mkey = key;
+  el.hidden = false;
+  el.title = modeInfo.es + ' (' + modeInfo.tag + ')';
+  el.style.setProperty('--mc', modeInfo.color || '#4fc3f7');
+  el.style.setProperty('--mi', 'url("' + modeInfo.icon + '")');
 }
 
 function setChipFondo(el, s) {
@@ -2538,6 +2570,8 @@ function render() {
     set('mapNext', els.mapNext, sNext ? sNext.nombre : '—');
     setChipFondo(els.chipNow, sNow);
     setChipFondo(els.chipNext, sNext);
+    setChipModoIcon(els.chipNowIco, info);
+    setChipModoIcon(els.chipNextIco, sig);
   } else {
     els.chips.hidden = true;
   }
@@ -2645,12 +2679,16 @@ function render() {
   const poolKey = rs.modeKey + '|' + rs.pool.join(',');
   if (poolKey !== rPoolKeyActual) {
     rPoolKeyActual = poolKey;
+    const modeIcoHtml = rInfo.icon
+      ? '<span class="mapbox-mode-ico" style="--mc:' + rInfo.color + ';--mi:url(\'' + rInfo.icon + '\')" title="' + rInfo.es + ' (' + rInfo.tag + ')"><i></i></span>'
+      : '';
     els.rPoolGrid.innerHTML = rs.pool.map(m => {
       const M = MAPAS[m] || {};
       const wall = M.wall ? 'background-image:url(\'' + M.wall + '\')' : '';
       return (
         '<span class="chip" style="' + wall + '">' +
           '<span class="mapbox-tag">Pool · Día</span>' +
+          modeIcoHtml +
           '<span class="mapbox-name">' + nombreMapa(m, 'day') + '</span>' +
           (M.tip ? '<span class="mapbox-tip">' + M.tip + '</span>' : '') +
         '</span>'
