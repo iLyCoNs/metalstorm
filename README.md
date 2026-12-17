@@ -30,18 +30,26 @@ La página lo lee desde **`rotacion.json`**, por lo que muestra:
   Bosque de Piedra, Cañón carmesí (+ noche/amanecer), Tormenta desatada, Crisol,
   Cuenta atrás, Rumbo al hielo (+ noche/nieve), Coloso, Enclave.
 
+## Modo Competitivo / Clasificatoria (Ranked 4v4)
+
+Tanto `index.html` como `escuadron/index.html` incluyen ahora un selector de pestaña **Casual / Competitiva**:
+
+- **Pestaña Casual (5v5)**: mantiene intacta la rotación determinista cada 30 minutos (`rotacion.json`) y overrides de eventos (`eventos.json`).
+- **Pestaña Competitiva (4v4)**: lee **`ranked.json`** (generado automáticamente con `python tools/actualizar-rotacion.py`) e incluye:
+  - Estado en vivo de la **ventana semanal** (`ABIERTA` / `CERRADA` con cuenta regresiva y horario local) y progreso de **Temporada**.
+  - **Rotación propia cada 30 min** (ciclo de 90 min: `CME → SA → OP`, distinta a Casual) + **pool de 3 mapas elegibles (solo día)** por modo.
+  - **Próximas franjas competitivas** con filtro por modo (`CME`, `SA`, `OP`) y filtro *Solo abiertas*.
+  - **Herramientas para jugadores competitivos**: Calculadora interactiva de PR (con protección de derrota real por liga, winrate y aceleración de las primeras 20 partidas), Escalera oficial de Rangos y Recompensas con emblemas extraídos del juego, Checklist pre-cola con táctica dinámica por modo, descarga de calendario semanal `.ics`, aviso sonoro 5 min antes y botón para copiar el estado actual.
+
 ### Actualizar tras un parche del juego
 
-Si Starform cambia la rotación o los mapas (parches de contenido), regenera el JSON:
+Si Starform cambia la rotación, los mapas, los pools o las reglas de Clasificatoria (parches de contenido u OTA), regenera ambos JSON con un solo comando:
 
 ```bash
-pip install msgpack
 python tools/actualizar-rotacion.py
 ```
 
-El script lee los archivos del propio juego (requiere haber abierto Metalstorm al menos
-una vez), regenera `rotacion.json` y muestra la franja actual. Sube el JSON actualizado y
-listo — no hay que tocar el HTML.
+El script lee los archivos del propio juego (`content-download` y respaldo en `content-bundle`), regenera **`rotacion.json`** y **`ranked.json`** (además de sus copias en `escuadron/`). Sube los JSON actualizados y listo — no hay que tocar el HTML.
 
 >Durante eventos o modos limitados (p. ej. Captura la Bandera) el modo de una franja puede
 >cambiar; para eso existe `eventos.json` (ver más abajo).

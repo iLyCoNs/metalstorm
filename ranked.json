@@ -1,0 +1,219 @@
+{
+ "generado": "2026-12-17T05:06:07Z",
+ "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (content-download)",
+ "referenceUnixSeconds": 1483315200,
+ "secondsPerWeek": 604800,
+ "modeConfig": {
+  "playlistModeKeys": [
+   "deathmatch",
+   "control-points",
+   "priority-target"
+  ],
+  "rotationIntervalMinutes": 30,
+  "membersPerTeam": 4,
+  "maxPartySize": 2,
+  "requiredPlaneLevel": 20,
+  "minPilotLevel": 0,
+  "minTotalTrophies": 0,
+  "leaderboardTopCount": 100,
+  "leaderboardMinRp": 400,
+  "seasonEndGraceMinutes": 60,
+  "weeklyWindows": [
+   {
+    "startDayOfWeekUtc": 4,
+    "startMinuteOfDay": 720,
+    "durationMinutes": 5760
+   }
+  ]
+ },
+ "mapPools": {
+  "deathmatch": [
+   "Canyon",
+   "Seastacks",
+   "Arctic"
+  ],
+  "control-points": [
+   "Canyon",
+   "Seastacks",
+   "Arctic"
+  ],
+  "priority-target": [
+   "Canyon",
+   "Stoneforest",
+   "Arctic"
+  ]
+ },
+ "seasonMapPoolOverrides": {},
+ "seasons": [
+  {
+   "id": "ranked-season:s0",
+   "shortId": "s0",
+   "titleEs": "Temporada por clasificación 0",
+   "titleEn": "Ranked Season 0",
+   "startTimeMs": 1793491200000,
+   "endTimeMs": 1803906000000,
+   "expectedRpCurve": [
+    {
+     "expectedRp": 100,
+     "rating": 17.309999465942383
+    },
+    {
+     "expectedRp": 300,
+     "rating": 31.093000411987305
+    },
+    {
+     "expectedRp": 1000,
+     "rating": 54.380001068115234
+    },
+    {
+     "expectedRp": 1150,
+     "rating": 62.71200180053711
+    },
+    {
+     "expectedRp": 1300,
+     "rating": 80.7249984741211
+    }
+   ]
+  },
+  {
+   "id": "ranked-season:s1",
+   "shortId": "s1",
+   "titleEs": "Temporada por clasificación 1",
+   "titleEn": "Ranked Season 1",
+   "startTimeMs": 1804766400000,
+   "endTimeMs": 1812373200000,
+   "expectedRpCurve": [
+    {
+     "expectedRp": 100,
+     "rating": 17.309999465942383
+    },
+    {
+     "expectedRp": 300,
+     "rating": 31.093000411987305
+    },
+    {
+     "expectedRp": 1000,
+     "rating": 54.380001068115234
+    },
+    {
+     "expectedRp": 1150,
+     "rating": 62.71200180053711
+    },
+    {
+     "expectedRp": 1300,
+     "rating": 80.7249984741211
+    }
+   ]
+  }
+ ],
+ "ranks": [
+  {
+   "rankId": 1,
+   "tierId": "recruit",
+   "division": 0,
+   "nameEs": "Recluta",
+   "nameEn": "Recruit",
+   "minRp": 0,
+   "lossPercent": 50,
+   "icon": "assets/ranked-recruit.png",
+   "rewardIcon": "ranked-wingman",
+   "rewardFrame": null
+  },
+  {
+   "rankId": 2,
+   "tierId": "vanguard",
+   "division": 3,
+   "nameEs": "Vanguardia III",
+   "nameEn": "Vanguard III",
+   "minRp": 100,
+   "lossPercent": 75,
+   "icon": "assets/ranked-vanguard-3.png",
+   "rewardIcon": "ranked-vanguard",
+   "rewardFrame": "vanguard"
+  },
+  {
+   "rankId": 3,
+   "tierId": "vanguard",
+   "division": 2,
+   "nameEs": "Vanguardia II",
+   "nameEn": "Vanguard II",
+   "minRp": 200,
+   "lossPercent": 100,
+   "icon": "assets/ranked-vanguard-2.png",
+   "rewardIcon": null,
+   "rewardFrame": null
+  },
+  {
+   "rankId": 4,
+   "tierId": "vanguard",
+   "division": 1,
+   "nameEs": "Vanguardia I",
+   "nameEn": "Vanguard I",
+   "minRp": 300,
+   "lossPercent": 100,
+   "icon": "assets/ranked-vanguard-1.png",
+   "rewardIcon": null,
+   "rewardFrame": null
+  },
+  {
+   "rankId": 5,
+   "tierId": "ace",
+   "division": 3,
+   "nameEs": "As III",
+   "nameEn": "Ace III",
+   "minRp": 400,
+   "lossPercent": 75,
+   "icon": "assets/ranked-ace-3.png",
+   "rewardIcon": "ranked-ace",
+   "rewardFrame": "ace"
+  },
+  {
+   "rankId": 6,
+   "tierId": "ace",
+   "division": 2,
+   "nameEs": "As II",
+   "nameEn": "Ace II",
+   "minRp": 600,
+   "lossPercent": 100,
+   "icon": "assets/ranked-ace-2.png",
+   "rewardIcon": null,
+   "rewardFrame": null
+  },
+  {
+   "rankId": 7,
+   "tierId": "ace",
+   "division": 1,
+   "nameEs": "As I",
+   "nameEn": "Ace I",
+   "minRp": 800,
+   "lossPercent": 100,
+   "icon": "assets/ranked-ace-1.png",
+   "rewardIcon": null,
+   "rewardFrame": null
+  },
+  {
+   "rankId": 8,
+   "tierId": "skybreaker",
+   "division": 0,
+   "nameEs": "Rompecielos",
+   "nameEn": "Skybreaker",
+   "minRp": 1000,
+   "lossPercent": 100,
+   "icon": "assets/ranked-skybreaker.png",
+   "rewardIcon": "ranked-skybreaker",
+   "rewardFrame": "skybreaker"
+  }
+ ],
+ "pointsConfig": {
+  "baseRp": 10,
+  "multiplierMin": 0.5,
+  "multiplierMax": 1.5,
+  "pullWeight": 0.3499999940395355,
+  "teamWeight": 0.25,
+  "performanceWeight": 0.25,
+  "pullWindowRp": 150,
+  "accelerationMatchCount": 20,
+  "accelerationMaxWinRp": 150,
+  "accelerationMaxTargetRp": 950
+ }
+}

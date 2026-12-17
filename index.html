@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Metalstorm — Rotación de modos en vivo</title>
-<meta name="description" content="Rotación en vivo de los modos de Metalstorm (Team Deathmatch, Air Superiority, Priority Target y más) con temporizador a la próxima rotación.">
+<title>Metalstorm — Rotación de modos en vivo (Casual y Competitiva)</title>
+<meta name="description" content="Rotación en vivo de los modos de Metalstorm: pestaña Casual (5v5) y Competitiva / Clasificatoria (4v4, ventanas semanales, pool de mapas, calculadora de PR, rangos y checklist).">
 <meta name="theme-color" content="#0b1016">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +20,7 @@
 <link rel="preload" as="image" href="assets/bg-as.png">
 <link rel="preload" as="image" href="assets/bg-pt.png">
 <link rel="preload" as="image" href="assets/bg-ctf.png">
+<link rel="preload" as="image" href="assets/bg-ranked.png">
 <style>
   :root{
     --bg:#0b1016;
@@ -29,6 +30,9 @@
     --text:#e8f1f8;
     --muted:#8fa3b3;
     --accent:#4fc3f7;
+    --gold:#ffbf29;
+    --crimson:#e04848;
+    --green:#22c55e;
     --mono:'Consolas','SF Mono','JetBrains Mono',ui-monospace,monospace;
   }
   *{box-sizing:border-box}
@@ -45,9 +49,16 @@
     display:flex;justify-content:center;
     padding:32px max(16px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     -webkit-tap-highlight-color:rgba(255,255,255,.08);
+    transition:background .4s ease;
   }
-  main{width:100%;max-width:760px;min-width:0}
-  header{display:flex;align-items:center;justify-content:space-between;gap:14px 12px;flex-wrap:wrap;margin-bottom:20px}
+  body.mode-ranked{
+    background:
+      radial-gradient(1100px 560px at 80% -10%, rgba(224,72,72,.20), transparent 60%),
+      radial-gradient(900px 520px at 10% 105%, rgba(255,191,41,.13), transparent 60%),
+      linear-gradient(180deg,#0c0d14,#16131c);
+  }
+  main{width:100%;max-width:780px;min-width:0}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px 12px;flex-wrap:wrap;margin-bottom:16px}
   .brand{display:flex;align-items:center;gap:14px;min-width:0}
   .brand-logo{height:38px;width:auto;filter:drop-shadow(0 3px 12px rgba(0,0,0,.55))}
   h1{font-size:15px;letter-spacing:.22em;text-transform:uppercase;margin:0;color:var(--muted);font-weight:600}
@@ -55,7 +66,7 @@
   .clocks span{color:var(--text)}
   /* Línea del escuadrón con su tipografía exacta */
   .squad-line{
-    text-align:center;margin:0 0 20px;
+    text-align:center;margin:0 0 16px;
     font-size:11px;letter-spacing:.24em;text-transform:uppercase;
     color:var(--muted);font-weight:600;
   }
@@ -64,6 +75,72 @@
     font-size:16px;letter-spacing:.08em;color:#e0b41f;text-transform:none;
     text-shadow:0 0 16px rgba(224,180,31,.4);
   }
+
+  /* ---------- Selector principal de pestañas: Casual / Competitiva ---------- */
+  .mode-tabs{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    background:rgba(12,18,27,.82);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:6px;
+    margin:0 0 18px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);
+  }
+  .mode-tab{
+    position:relative;
+    appearance:none;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--muted);
+    border-radius:10px;
+    padding:11px 14px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    font-family:inherit;
+    transition:all .22s ease;
+    min-width:0;
+  }
+  .mode-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .mode-tab .tab-title{
+    font-size:13.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  }
+  .mode-tab .tab-meta{
+    font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;
+    padding:2px 7px;border-radius:99px;
+    background:rgba(255,255,255,.07);color:var(--muted);
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .mode-tab .tab-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 auto;
+  }
+  .mode-tab.active[data-tab="casual"]{
+    background:linear-gradient(135deg, rgba(74,155,224,.22), rgba(47,188,214,.10));
+    border-color:rgba(79,195,247,.55);
+    color:#fff;
+    box-shadow:0 0 22px rgba(79,195,247,.20);
+  }
+  .mode-tab.active[data-tab="casual"] .tab-meta{
+    background:rgba(79,195,247,.20);color:#9be2ff;
+  }
+  .mode-tab.active[data-tab="ranked"]{
+    background:linear-gradient(135deg, rgba(200,38,38,.36), rgba(255,191,41,.16));
+    border-color:rgba(255,191,41,.68);
+    color:#fff;
+    box-shadow:0 0 26px rgba(224,72,72,.28), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .mode-tab.active[data-tab="ranked"] .tab-title{
+    color:var(--gold);
+    text-shadow:0 0 14px rgba(255,191,41,.4);
+  }
+  .mode-tab .tab-meta.open{background:rgba(34,197,94,.18);color:#86efac}
+  .mode-tab .tab-meta.open .tab-dot{background:#22c55e;box-shadow:0 0 8px #22c55e;animation:evblink 1.6s ease-in-out infinite}
+  .mode-tab .tab-meta.closed{background:rgba(224,72,72,.18);color:#fca5a5}
+  .mode-tab .tab-meta.closed .tab-dot{background:#ef4444}
+  .mode-tab .tab-emblem{width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+
+  .tab-panel[hidden]{display:none}
 
   /* ---------- Banner de evento ---------- */
   .event-banner{
@@ -107,7 +184,6 @@
     background:linear-gradient(90deg, rgba(9,13,19,.92) 0%, rgba(9,13,19,.76) 50%, rgba(9,13,19,.40) 100%);
   }
   .card-inner{position:relative;z-index:2}
-  /* Borde negro en el título de la tarjeta para distinguirlo del fondo */
   .card .names .es{
     text-shadow:
       -1px -1px 0 rgba(0,0,0,.9),
@@ -180,6 +256,10 @@
     font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;
     text-shadow:-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),0 2px 8px rgba(0,0,0,.85);
   }
+  .chip .mapbox-tip{
+    font-size:11px;color:#cbd5e1;font-weight:500;margin-top:2px;
+    text-shadow:0 1px 4px rgba(0,0,0,.95);
+  }
   #mapNow,#mapNext{text-transform:uppercase;letter-spacing:.02em}
 
   .timer-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:18px;flex-wrap:wrap}
@@ -196,25 +276,16 @@
   .next .lbl{font-size:12px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
   .next .val{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;
     animation:neonSoft 2.6s ease-in-out infinite}
-  /* Neón suave en próximo modo/mapa + borde del chip */
   @keyframes neonSoft{
     0%,100%{
       text-shadow:
-        -1px -1px 0 rgba(0,0,0,.9),
-        1px -1px 0 rgba(0,0,0,.9),
-        -1px 1px 0 rgba(0,0,0,.9),
-        1px 1px 0 rgba(0,0,0,.9),
-        0 2px 8px rgba(0,0,0,.85),
-        0 0 5px color-mix(in srgb, var(--next, #fff) 35%, transparent);
+        -1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),
+        0 2px 8px rgba(0,0,0,.85),0 0 5px color-mix(in srgb, var(--next, #fff) 35%, transparent);
     }
     50%{
       text-shadow:
-        -1px -1px 0 rgba(0,0,0,.9),
-        1px -1px 0 rgba(0,0,0,.9),
-        -1px 1px 0 rgba(0,0,0,.9),
-        1px 1px 0 rgba(0,0,0,.9),
-        0 2px 8px rgba(0,0,0,.85),
-        0 0 16px color-mix(in srgb, var(--next, #fff) 80%, transparent),
+        -1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),
+        0 2px 8px rgba(0,0,0,.85),0 0 16px color-mix(in srgb, var(--next, #fff) 80%, transparent),
         0 0 34px color-mix(in srgb, var(--next, #fff) 40%, transparent);
     }
   }
@@ -236,12 +307,12 @@
   }
   @keyframes shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
   @media (prefers-reduced-motion: reduce){
-    .next .val, .chip.next, .bar i::after, .event-banner .ev-dot, .card.pulse{animation:none}
+    .next .val, .chip.next, .bar i::after, .event-banner .ev-dot, .card.pulse, .mode-tab .tab-meta.open .tab-dot, .r-status-dot{animation:none}
   }
   .slot-range{margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
 
   /* ---------- Lista de franjas ---------- */
-  h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:30px 0 12px;font-weight:600}
+  h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:28px 0 12px;font-weight:700}
   ul.schedule{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(20,30,41,.55)}
   ul.schedule li{
     position:relative;overflow:hidden;
@@ -278,8 +349,360 @@
     margin-left:auto;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.02em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44%;
   }
-  ul.schedule .tag{margin-left:auto;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#08111a;background:var(--c,#4fc3f7);border-radius:6px;padding:3px 8px;font-weight:700}
+  ul.schedule .tag{margin-left:auto;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#08111a;background:var(--c,#4fc3f7);border-radius:6px;padding:3px 8px;font-weight:700;white-space:nowrap}
   ul.schedule .mp + .tag{margin-left:10px}
+
+  /* ============================================================
+     PESTAÑA COMPETITIVA / CLASIFICATORIA — ESTILOS DEDICADOS
+     ============================================================ */
+  .r-status-strip{
+    display:grid;
+    grid-template-columns:1.25fr 1fr;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .r-status-box{
+    background:rgba(19,16,26,.88);
+    border:1px solid rgba(255,255,255,.11);
+    border-radius:14px;
+    padding:13px 15px;
+    display:flex;flex-direction:column;justify-content:center;gap:4px;
+  }
+  .r-status-box.is-open{
+    border-color:rgba(34,197,94,.45);
+    background:linear-gradient(135deg, rgba(16,42,29,.78), rgba(19,16,26,.92));
+    box-shadow:0 0 24px rgba(34,197,94,.12);
+  }
+  .r-status-box.is-closed{
+    border-color:rgba(224,72,72,.45);
+    background:linear-gradient(135deg, rgba(58,19,24,.74), rgba(19,16,26,.92));
+  }
+  .r-status-head{
+    display:flex;align-items:center;gap:8px;
+    font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;
+  }
+  .r-status-dot{
+    width:9px;height:9px;border-radius:50%;flex:0 0 auto;
+    background:#ef4444;
+  }
+  .r-status-box.is-open .r-status-dot{
+    background:#22c55e;box-shadow:0 0 12px #22c55e;animation:evblink 1.6s ease-in-out infinite;
+  }
+  .r-status-box.is-open .r-status-head{color:#86efac}
+  .r-status-box.is-closed .r-status-head{color:#fca5a5}
+  .r-status-countdown{
+    font-family:var(--mono);font-size:19px;font-weight:800;color:#fff;letter-spacing:.03em;
+  }
+  .r-status-sub{font-size:11.5px;color:#b8c7d4;line-height:1.4}
+
+  .r-season-box{
+    background:rgba(19,16,26,.88);
+    border:1px solid rgba(255,191,41,.28);
+    border-radius:14px;
+    padding:13px 15px;
+    display:flex;flex-direction:column;justify-content:center;gap:5px;
+  }
+  .r-season-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);
+  }
+  .r-season-rem{font-family:var(--mono);font-size:15px;font-weight:800;color:#fff}
+  .r-season-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .r-season-bar i{display:block;height:100%;background:linear-gradient(90deg,#e04848,#ffbf29);border-radius:99px}
+  .r-season-sub{font-size:11px;color:var(--muted)}
+
+  /* Hero card Ranked */
+  .card.ranked-card{
+    border-color:rgba(255,191,41,.35);
+    border-left-color:var(--gold);
+    background:linear-gradient(145deg,#1d1218,#110f19);
+  }
+  .card.ranked-card .card-bg{
+    background-image:url("assets/bg-ranked.png");
+    opacity:.72;
+  }
+  .card.ranked-card::before{
+    background:linear-gradient(105deg, rgba(14,10,16,.90) 0%, rgba(22,12,18,.72) 55%, rgba(16,12,20,.60) 100%);
+  }
+  .ranked-badges{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .r-pill{
+    font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    padding:5px 9px;border-radius:7px;
+    background:rgba(255,191,41,.16);border:1px solid rgba(255,191,41,.48);color:var(--gold);
+  }
+  .r-pool-header{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin-top:16px;margin-bottom:8px;
+    font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#e2c68b;
+  }
+  .r-pool-header small{font-family:var(--mono);font-size:10.5px;color:#cbd5e1;font-weight:600;letter-spacing:.04em}
+  .pool-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:9px;
+  }
+  .pool-grid .chip{min-height:86px;padding:9px 11px}
+  .pool-grid .chip .mapbox-name{font-size:13.5px}
+
+  .r-casual-diff{
+    margin-top:12px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:8px 12px;border-radius:10px;
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.10);
+    font-size:12px;color:#cbd5e1;
+  }
+  .r-casual-diff b{color:#9be2ff}
+  .r-link-btn{
+    appearance:none;border:1px solid rgba(79,195,247,.45);background:rgba(79,195,247,.12);
+    color:#9be2ff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:4px 9px;border-radius:6px;cursor:pointer;font-family:inherit;
+  }
+  .r-link-btn:hover{background:rgba(79,195,247,.25);color:#fff}
+
+  /* Barra de acciones rápidas competitivas */
+  .r-actions{
+    display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;
+  }
+  .r-action-btn{
+    appearance:none;cursor:pointer;font-family:inherit;
+    display:inline-flex;align-items:center;gap:7px;
+    padding:8px 12px;border-radius:9px;
+    font-size:12px;font-weight:700;letter-spacing:.05em;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.16);
+    color:var(--text);
+    transition:all .18s ease;
+  }
+  .r-action-btn:hover{background:rgba(255,191,41,.14);border-color:rgba(255,191,41,.55);color:#fff}
+  .r-action-btn.active{
+    background:rgba(34,197,94,.20);border-color:rgba(34,197,94,.65);color:#bbf7d0;
+    box-shadow:0 0 16px rgba(34,197,94,.22);
+  }
+
+  /* Filtros de próximas franjas competitivas */
+  .sched-head-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    margin:26px 0 12px;
+  }
+  .sched-head-row h2{margin:0}
+  .r-filter-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .r-fpill{
+    appearance:none;cursor:pointer;font-family:var(--mono);
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    padding:5px 10px;border-radius:8px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);
+    transition:all .16s ease;
+  }
+  .r-fpill:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+  .r-fpill.active{background:rgba(255,191,41,.2);border-color:var(--gold);color:var(--gold)}
+  .r-fpill.open-only.active{background:rgba(34,197,94,.2);border-color:#22c55e;color:#86efac}
+
+  ul.schedule li.r-closed-row{opacity:.68}
+  ul.schedule .r-win-tag{
+    font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 7px;border-radius:6px;white-space:nowrap;
+  }
+  ul.schedule .r-win-tag.open{background:rgba(34,197,94,.18);color:#86efac;border:1px solid rgba(34,197,94,.4)}
+  ul.schedule .r-win-tag.closed{background:rgba(224,72,72,.16);color:#fca5a5;border:1px solid rgba(224,72,72,.35)}
+  ul.schedule .r-win-tag.edge{background:rgba(255,191,41,.22);color:var(--gold);border:1px solid rgba(255,191,41,.55)}
+
+  /* ---------- Caja de Herramientas Competitivas (Sub-pestañas) ---------- */
+  .toolkit{
+    margin-top:26px;
+    background:rgba(18,16,26,.78);
+    border:1px solid rgba(255,191,41,.22);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 16px 40px rgba(0,0,0,.35);
+  }
+  .toolkit-nav{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:4px;
+    padding:6px;
+    background:rgba(0,0,0,.35);
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .tool-btn{
+    appearance:none;cursor:pointer;font-family:inherit;
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    padding:9px 8px;border-radius:9px;
+    font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    transition:all .18s ease;text-align:center;
+  }
+  .tool-btn:hover{color:#fff;background:rgba(255,255,255,.05)}
+  .tool-btn.active{
+    background:linear-gradient(135deg, rgba(255,191,41,.20), rgba(224,72,72,.18));
+    border-color:rgba(255,191,41,.55);
+    color:var(--gold);
+  }
+  .tool-pane{padding:18px}
+  .tool-pane[hidden]{display:none}
+  .tool-intro{font-size:12.5px;color:#b8c7d4;margin:0 0 14px;line-height:1.55}
+
+  /* Calculadora PR */
+  .calc-top{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .calc-field{
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;padding:12px;
+  }
+  .calc-field label{
+    display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:7px;
+  }
+  .rp-input-row{display:flex;gap:6px;align-items:center}
+  .calc-input, .calc-select{
+    width:100%;
+    background:#0c1119;border:1px solid rgba(255,255,255,.18);
+    color:#fff;border-radius:8px;padding:8px 10px;
+    font-family:var(--mono);font-size:15px;font-weight:700;
+  }
+  .calc-select{font-family:inherit;font-size:13px;font-weight:600}
+  .calc-input:focus, .calc-select:focus{outline:none;border-color:var(--gold)}
+  .rp-quick{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .rp-qbtn{
+    appearance:none;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:700;
+    padding:4px 8px;border-radius:6px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;
+  }
+  .rp-qbtn:hover{border-color:var(--gold);color:var(--gold)}
+  .calc-options{
+    display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    margin-bottom:14px;padding:10px 12px;border-radius:10px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+    font-size:12px;color:#cbd5e1;
+  }
+  .calc-check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  .calc-check input{accent-color:var(--gold);width:16px;height:16px;cursor:pointer}
+  .wr-wrap{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px}
+  .wr-wrap input[type="range"]{accent-color:var(--gold);width:110px}
+
+  .calc-result{
+    display:grid;
+    grid-template-columns:auto 1fr;
+    gap:16px;align-items:center;
+    background:linear-gradient(135deg, rgba(255,191,41,.09), rgba(224,72,72,.08));
+    border:1px solid rgba(255,191,41,.32);
+    border-radius:14px;padding:14px 16px;
+  }
+  .calc-emblem{
+    width:78px;height:78px;object-fit:contain;
+    filter:drop-shadow(0 6px 16px rgba(0,0,0,.65));
+  }
+  .calc-rank-title{font-size:19px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#fff}
+  .calc-rank-sub{font-family:var(--mono);font-size:12px;color:var(--gold);margin-top:2px}
+  .calc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .calc-badge{
+    font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;
+    background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;
+  }
+  .calc-badge.prot{border-color:rgba(34,197,94,.45);color:#86efac}
+  .calc-badge.top100{border-color:rgba(255,191,41,.5);color:var(--gold)}
+  .calc-prog{margin-top:10px;height:7px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden}
+  .calc-prog i{display:block;height:100%;background:linear-gradient(90deg,#c87569,#ffbf29);transition:width .25s ease}
+
+  .calc-scenarios{
+    display:grid;grid-template-columns:repeat(3, 1fr);gap:9px;margin-top:12px;
+  }
+  .scen-card{
+    background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.09);
+    border-radius:11px;padding:10px 11px;text-align:center;
+  }
+  .scen-card .slbl{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .scen-card .sval{font-family:var(--mono);font-size:18px;font-weight:800;color:#fff;margin:3px 0 2px}
+  .scen-card .ssub{font-size:11px;color:#94a3b8}
+  .scen-card.boost{border-color:rgba(255,191,41,.45);background:rgba(255,191,41,.08)}
+  .scen-card.boost .sval{color:var(--gold)}
+
+  /* Escalera de Rangos */
+  .ladder-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:10px;
+  }
+  .rank-card{
+    display:flex;align-items:center;gap:12px;
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;padding:11px 12px;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .rank-card.current{
+    border-color:var(--gold);
+    background:linear-gradient(135deg, rgba(255,191,41,.14), rgba(224,72,72,.08));
+    box-shadow:0 0 20px rgba(255,191,41,.16);
+  }
+  .rank-card img{width:48px;height:48px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+  .rank-card .rn{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#fff}
+  .rank-card .rp{font-family:var(--mono);font-size:11.5px;color:var(--gold);font-weight:700}
+  .rank-card .rmeta{font-size:11px;color:#94a3b8;margin-top:3px;line-height:1.35}
+  .rank-card .rmeta b{color:#e2e8f0}
+  .top-rewards-strip{
+    margin-top:12px;padding:12px 14px;border-radius:12px;
+    background:linear-gradient(135deg, rgba(99,102,241,.14), rgba(255,191,41,.10));
+    border:1px solid rgba(255,191,41,.32);
+    font-size:12px;color:#dbe4ee;line-height:1.55;
+  }
+  .top-rewards-strip b{color:var(--gold)}
+
+  /* Checklist Pre-Cola */
+  .check-list{display:flex;flex-direction:column;gap:8px}
+  .check-item{
+    display:flex;align-items:flex-start;gap:11px;
+    padding:11px 13px;border-radius:11px;cursor:pointer;
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);
+    transition:all .18s ease;
+  }
+  .check-item.done{
+    background:rgba(34,197,94,.09);border-color:rgba(34,197,94,.4);
+  }
+  .check-item input{margin-top:2px;accent-color:#22c55e;width:17px;height:17px;flex:0 0 auto;cursor:pointer}
+  .check-item strong{display:block;font-size:13px;color:#fff}
+  .check-item span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .tactic-box{
+    margin-top:12px;padding:12px 14px;border-radius:12px;
+    background:rgba(255,191,41,.07);border:1px solid rgba(255,191,41,.30);
+    font-size:12.5px;color:#e8eef5;line-height:1.55;
+  }
+  .tactic-box .ttitle{
+    font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:5px;
+  }
+  .check-foot{
+    margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11.5px;color:var(--muted);
+  }
+  .check-foot .ready-ok{color:#86efac;font-weight:800}
+
+  /* Reglas y Sistema */
+  .rules-grid{
+    display:grid;grid-template-columns:repeat(2, 1fr);gap:10px;
+  }
+  .rule-box{
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;padding:12px 13px;
+  }
+  .rule-box h3{
+    margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);
+  }
+  .rule-box p{margin:0;font-size:12px;color:#c3d2de;line-height:1.55}
+  .rule-box b{color:#fff}
+
+  /* Toast */
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);
+    z-index:999;pointer-events:none;opacity:0;
+    background:#172230;border:1px solid var(--gold);color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:12.5px;font-weight:700;letter-spacing:.05em;
+    box-shadow:0 12px 32px rgba(0,0,0,.65);
+    transition:transform .25s ease, opacity .25s ease;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 
   footer{margin-top:26px;font-size:12px;color:var(--muted);line-height:1.7}
   footer a{color:var(--accent);text-decoration:none}
@@ -294,17 +717,31 @@
   }
   .note{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:18px;font-size:12.5px;color:var(--muted);line-height:1.65}
   .note b{color:var(--text)}
+
+  @media (max-width:640px){
+    .r-status-strip, .calc-top, .ladder-grid, .rules-grid{grid-template-columns:1fr}
+    .pool-grid{grid-template-columns:1fr}
+    .toolkit-nav{grid-template-columns:repeat(2, 1fr)}
+    .calc-scenarios{grid-template-columns:1fr}
+    .calc-result{grid-template-columns:1fr;text-align:center}
+    .calc-emblem{margin:0 auto}
+    .calc-badges{justify-content:center}
+  }
   @media (max-width:560px){
     body{padding-top:20px}
     .brand-logo{height:30px}
     .brand{gap:10px}
     h1{font-size:12px;letter-spacing:.16em}
+    .mode-tab{padding:9px 8px;gap:6px}
+    .mode-tab .tab-title{font-size:12px;letter-spacing:.08em}
+    .mode-tab .tab-emblem{width:18px;height:18px}
     .card{padding:18px 16px 15px;border-left-width:5px}
     .top{flex-wrap:nowrap;align-items:flex-start;gap:12px}
     .mode-icon-wrap{width:52px;height:52px;border-radius:13px}
     .mode-icon{width:32px;height:32px}
     .names{flex:1;min-width:0}
     .badge{margin-left:6px;padding:6px 9px;font-size:12px}
+    .ranked-badges{margin-left:0}
     .desc{margin-top:12px;font-size:12.5px}
     .chips{margin-top:12px;gap:8px;flex-direction:column}
     .chip{min-height:84px}
@@ -327,7 +764,7 @@
       grid-area:mp;max-width:100%;margin:0;font-size:11.5px;
       white-space:normal;overflow:visible;text-overflow:clip;
     }
-    ul.schedule .tag{grid-area:tag;margin:0}
+    ul.schedule .tag, ul.schedule .r-win-tag{grid-area:tag;margin:0}
     .credit{font-size:11px;letter-spacing:.12em}
   }
   @media (max-width:370px){
@@ -351,124 +788,389 @@
   </header>
   <div class="squad-line">Por el escuadrón <span class="squad-font">Ѵⲉⲛⳋⲁⲛⲥⲉ</span></div>
 
-  <div class="event-banner" id="eventBanner" hidden>
-    <span class="ev-dot"></span>
-    <span id="eventText">Evento activo</span>
+  <!-- ================= PESTAÑAS PRINCIPALES: CASUAL / COMPETITIVA ================= -->
+  <div class="mode-tabs" role="tablist" aria-label="Tipo de cola">
+    <button class="mode-tab active" role="tab" aria-selected="true" aria-controls="panelCasual" id="tabCasual" data-tab="casual">
+      <span class="tab-title">Casual</span>
+      <span class="tab-meta" id="tabCasualMeta">5v5 · Estándar</span>
+    </button>
+    <button class="mode-tab" role="tab" aria-selected="false" aria-controls="panelRanked" id="tabRanked" data-tab="ranked">
+      <img class="tab-emblem" src="assets/ranked-skybreaker.png" alt="">
+      <span class="tab-title">Competitiva</span>
+      <span class="tab-meta closed" id="tabRankedMeta"><i class="tab-dot"></i><span id="tabRankedMetaTxt">Cargando…</span></span>
+    </button>
   </div>
 
-  <section class="card" id="card">
-    <div class="card-bg" id="bgA"></div>
-    <div class="card-bg" id="bgB"></div>
-    <div class="card-inner">
-      <div class="top">
-        <div class="mode-icon-wrap"><i class="mode-icon" id="modeIcon"></i></div>
-        <div class="names">
-          <div class="es" id="modeEs">Combate a Muerte por Equipos</div>
-          <div class="en" id="modeEn">Team Deathmatch</div>
+  <!-- ==========================================================================
+       PESTAÑA 1: CASUAL (ESTÁNDAR 5v5)
+       ========================================================================== -->
+  <div class="tab-panel" id="panelCasual" role="tabpanel" aria-labelledby="tabCasual">
+    <div class="event-banner" id="eventBanner" hidden>
+      <span class="ev-dot"></span>
+      <span id="eventText">Evento activo</span>
+    </div>
+
+    <section class="card" id="card">
+      <div class="card-bg" id="bgA"></div>
+      <div class="card-bg" id="bgB"></div>
+      <div class="card-inner">
+        <div class="top">
+          <div class="mode-icon-wrap"><i class="mode-icon" id="modeIcon"></i></div>
+          <div class="names">
+            <div class="es" id="modeEs">Combate a Muerte por Equipos</div>
+            <div class="en" id="modeEn">Team Deathmatch</div>
+          </div>
+          <div class="badge" id="badge">CME</div>
         </div>
-        <div class="badge" id="badge">TDM</div>
+
+        <div class="desc" id="modeDesc">—</div>
+
+        <div class="chips" id="chips" hidden>
+          <span class="chip" id="chipNow"><span class="mapbox-tag">Mapa actual</span><span class="mapbox-name" id="mapNow">—</span></span>
+          <span class="chip next" id="chipNext"><span class="mapbox-tag">Próximo mapa</span><span class="mapbox-name" id="mapNext">—</span></span>
+        </div>
+
+        <div class="timer-row">
+          <div>
+            <div class="timer-label">Cambia en</div>
+            <div class="timer" id="timer">--:--</div>
+          </div>
+          <div class="next">
+            <div class="lbl">Siguiente modo</div>
+            <div class="val"><span id="nextMode">—</span><small id="nextTime">—</small></div>
+          </div>
+        </div>
+
+        <div class="bar"><i id="bar"></i></div>
+        <div class="slot-range">
+          <span id="slotStart">--:--</span>
+          <span id="slotEnd">--:--</span>
+        </div>
+      </div>
+    </section>
+
+    <h2>Próximas franjas casuales</h2>
+    <ul class="schedule" id="schedule"></ul>
+
+    <div class="note">
+      <b>Nota:</b> la rotación casual de <b>modo y mapa</b> cambia cada 30 minutos (reloj UTC) según el
+      calendario semanal del juego (<b>rotacion.json</b>). En periodos de eventos o modos limitados
+      el modo puede cambiar; esos se configuran en <b>eventos.json</b> — ver el README.
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       PESTAÑA 2: COMPETITIVA (CLASIFICATORIA / RANKED 4v4)
+       ========================================================================== -->
+  <div class="tab-panel" id="panelRanked" role="tabpanel" aria-labelledby="tabRanked" hidden>
+    <!-- Estado de ventana semanal + Temporada -->
+    <div class="r-status-strip">
+      <div class="r-status-box is-closed" id="rStatusBox">
+        <div class="r-status-head">
+          <span class="r-status-dot"></span>
+          <span id="rStatusLabel">Comprobando ventana…</span>
+        </div>
+        <div class="r-status-countdown" id="rStatusCountdown">--:--:--</div>
+        <div class="r-status-sub" id="rStatusSub">Horario semanal en tu zona horaria…</div>
       </div>
 
-      <div class="desc" id="modeDesc">—</div>
-
-      <div class="chips" id="chips" hidden>
-        <span class="chip" id="chipNow"><span class="mapbox-tag">Mapa actual</span><span class="mapbox-name" id="mapNow">—</span></span>
-        <span class="chip next" id="chipNext"><span class="mapbox-tag">Próximo mapa</span><span class="mapbox-name" id="mapNext">—</span></span>
-      </div>
-
-      <div class="timer-row">
-        <div>
-          <div class="timer-label">Cambia en</div>
-          <div class="timer" id="timer">--:--</div>
+      <div class="r-season-box">
+        <div class="r-season-head">
+          <span id="rSeasonTitle">Temporada por clasificación 0</span>
+          <span id="rSeasonPct">0%</span>
         </div>
-        <div class="next">
-          <div class="lbl">Siguiente modo</div>
-          <div class="val"><span id="nextMode">—</span><small id="nextTime">—</small></div>
-        </div>
-      </div>
-
-      <div class="bar"><i id="bar"></i></div>
-      <div class="slot-range">
-        <span id="slotStart">--:--</span>
-        <span id="slotEnd">--:--</span>
+        <div class="r-season-rem" id="rSeasonRem">—</div>
+        <div class="r-season-bar"><i id="rSeasonBar" style="width:0%"></i></div>
+        <div class="r-season-sub" id="rSeasonNext">—</div>
       </div>
     </div>
-  </section>
 
-  <h2>Próximas franjas</h2>
-  <ul class="schedule" id="schedule"></ul>
+    <!-- Tarjeta principal de Clasificatoria -->
+    <section class="card ranked-card" id="rCard">
+      <div class="card-bg show"></div>
+      <div class="card-inner">
+        <div class="top">
+          <div class="mode-icon-wrap"><i class="mode-icon" id="rModeIcon"></i></div>
+          <div class="names">
+            <div class="es" id="rModeEs">Combate a Muerte por Equipos</div>
+            <div class="en" id="rModeEn">Ranked · Team Deathmatch</div>
+          </div>
+          <div class="ranked-badges">
+            <span class="r-pill" id="rFormatPill">4v4 · SOLO/DÚO · NV. 20</span>
+            <div class="badge" id="rBadge">CME</div>
+          </div>
+        </div>
 
-  <div class="note">
-    <b>Nota:</b> la rotación de <b>modo y mapa</b> cambia cada 30 minutos (reloj UTC) según el
-    calendario semanal del juego (<b>rotacion.json</b>). En periodos de eventos o modos limitados
-    el modo puede cambiar; esos se configuran en <b>eventos.json</b> — ver el README.
+        <div class="desc" id="rModeDesc">—</div>
+
+        <div class="r-pool-header">
+          <span>Pool de mapas elegibles</span>
+          <small>Aleatorio por partida · Solo día</small>
+        </div>
+        <div class="pool-grid" id="rPoolGrid"></div>
+
+        <div class="timer-row">
+          <div>
+            <div class="timer-label">Siguiente modo Ranked en</div>
+            <div class="timer" id="rTimer">--:--</div>
+          </div>
+          <div class="next">
+            <div class="lbl">Próximo modo (ciclo 90 min)</div>
+            <div class="val"><span id="rNextMode">—</span><small id="rNextTime">—</small></div>
+          </div>
+        </div>
+
+        <div class="bar"><i id="rBar"></i></div>
+        <div class="slot-range">
+          <span id="rSlotStart">--:--</span>
+          <span id="rSlotEnd">--:--</span>
+        </div>
+
+        <div class="r-casual-diff" id="rCasualDiff" hidden>
+          <span>Ahora en <b>Casual</b>: <b id="rCasualNowTxt">—</b></span>
+          <button type="button" class="r-link-btn" id="rJumpCasual">Ver Casual</button>
+        </div>
+
+        <div class="r-actions">
+          <button type="button" class="r-action-btn" id="btnRankedAlert">🔔 Aviso 5 min antes</button>
+          <button type="button" class="r-action-btn" id="btnRankedIcs">📅 Añadir horario (.ics)</button>
+          <button type="button" class="r-action-btn" id="btnRankedCopy">📋 Copiar estado Ranked</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Próximas franjas competitivas con filtro de modo y solo abiertas -->
+    <div class="sched-head-row">
+      <h2>Próximas franjas competitivas</h2>
+      <div class="r-filter-pills" id="rFilterPills">
+        <button type="button" class="r-fpill active" data-rf="all">Todos</button>
+        <button type="button" class="r-fpill" data-rf="tdm">CME</button>
+        <button type="button" class="r-fpill" data-rf="as">SA</button>
+        <button type="button" class="r-fpill" data-rf="pt">OP</button>
+        <button type="button" class="r-fpill open-only" id="rOpenOnlyBtn">Solo abiertas</button>
+      </div>
+    </div>
+    <ul class="schedule" id="rSchedule"></ul>
+
+    <!-- Caja de Herramientas Competitivas -->
+    <h2>Herramientas competitivas</h2>
+    <section class="toolkit" aria-label="Herramientas competitivas">
+      <div class="toolkit-nav" role="tablist">
+        <button type="button" class="tool-btn active" data-tool="calc">Calculadora PR</button>
+        <button type="button" class="tool-btn" data-tool="ladder">Rangos y Premios</button>
+        <button type="button" class="tool-btn" data-tool="checklist">Checklist Pre-Cola</button>
+        <button type="button" class="tool-btn" data-tool="rules">Reglas y Fórmula</button>
+      </div>
+
+      <!-- Tool 1: Calculadora de PR / Ascenso -->
+      <div class="tool-pane" id="tool-calc">
+        <p class="tool-intro">
+          Simula tu ascenso usando los parámetros reales del juego (<b id="calcBaseTxt">base 10 PR</b>, rango <b>0.5×–1.5×</b> y protección de derrota por liga). Tus PR se guardan automáticamente en este navegador.
+        </p>
+        <div class="calc-top">
+          <div class="calc-field">
+            <label for="rpInput">Tus PR actuales</label>
+            <div class="rp-input-row">
+              <input type="number" id="rpInput" class="calc-input" min="0" max="5000" step="1" value="0">
+            </div>
+            <div class="rp-quick">
+              <button type="button" class="rp-qbtn" data-delta="-10">-10</button>
+              <button type="button" class="rp-qbtn" data-delta="-5">-5</button>
+              <button type="button" class="rp-qbtn" data-delta="10">+10</button>
+              <button type="button" class="rp-qbtn" data-delta="15">+15</button>
+              <button type="button" class="rp-qbtn" data-set="100">100</button>
+              <button type="button" class="rp-qbtn" data-set="400">400</button>
+              <button type="button" class="rp-qbtn" data-set="1000">1000</button>
+            </div>
+          </div>
+
+          <div class="calc-field">
+            <label for="rpGoal">Objetivo de ascenso</label>
+            <select id="rpGoal" class="calc-select">
+              <option value="next">Siguiente división / liga</option>
+              <option value="100">Vanguardia III (100 PR)</option>
+              <option value="400">As III · Mínimo Top 100 (400 PR)</option>
+              <option value="600">As II (600 PR)</option>
+              <option value="800">As I (800 PR)</option>
+              <option value="1000">Rompecielos / Skybreaker (1.000 PR)</option>
+            </select>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px" id="rpGoalHint">—</div>
+          </div>
+        </div>
+
+        <div class="calc-options">
+          <label class="calc-check">
+            <input type="checkbox" id="rpCalib">
+            <span>Estoy en mis primeras 20 partidas (aceleración hasta +150 PR)</span>
+          </label>
+          <span class="wr-wrap">
+            Winrate: <input type="range" id="rpWr" min="45" max="85" step="5" value="60"> <b id="rpWrVal">60%</b>
+          </span>
+        </div>
+
+        <div class="calc-result">
+          <img class="calc-emblem" id="calcEmblem" src="assets/ranked-recruit.png" alt="Rango actual">
+          <div>
+            <div class="calc-rank-title" id="calcRankName">Recluta</div>
+            <div class="calc-rank-sub" id="calcRankSub">0 / 100 PR · Faltan 100 PR para Vanguardia III</div>
+            <div class="calc-prog"><i id="calcProgBar" style="width:0%"></i></div>
+            <div class="calc-badges" id="calcBadges"></div>
+          </div>
+        </div>
+
+        <div class="calc-scenarios" id="calcScenarios"></div>
+      </div>
+
+      <!-- Tool 2: Escalera de Rangos y Recompensas -->
+      <div class="tool-pane" id="tool-ladder" hidden>
+        <p class="tool-intro">
+          Los <b>íconos de piloto</b> se desbloquean al alcanzar cada liga por primera vez. Los <b>marcos de piloto</b> se entregan al terminar la temporada según tu <b>rango más alto alcanzado</b> (y tu puesto final en el Top 100) y duran toda la temporada siguiente.
+        </p>
+        <div class="ladder-grid" id="ladderGrid"></div>
+        <div class="top-rewards-strip">
+          <b>Recompensas del Marcador Global (Top 100 · requiere 400+ PR / As III):</b><br>
+          Marcos exclusivos para <b>Top 100</b>, <b>Top 25</b>, <b>3.º</b>, <b>2.º</b> y <b>1.º lugar</b>, más <b>Memento Legendario</b> de vitrina con tu puesto final grabado. En empates decide primero tu <b>PR máximo de temporada</b> y luego quién lo alcanzó antes.
+        </div>
+      </div>
+
+      <!-- Tool 3: Checklist Pre-Cola y Táctica -->
+      <div class="tool-pane" id="tool-checklist" hidden>
+        <p class="tool-intro">
+          Verificación rápida antes de buscar partida competitiva (4v4). Se guarda automáticamente en tu navegador.
+        </p>
+        <div class="check-list" id="checkList">
+          <label class="check-item" data-ck="lvl20">
+            <input type="checkbox" data-ck="lvl20">
+            <div>
+              <strong>Aeronave Nivel 20 equipada</strong>
+              <span>Obligatorio en Clasificatoria: todos compiten con habilidades activas/pasivas y modificaciones al máximo.</span>
+            </div>
+          </label>
+          <label class="check-item" data-ck="party">
+            <input type="checkbox" data-ck="party">
+            <div>
+              <strong>Grupo de 1 o 2 pilotos (Solo o Dúo)</strong>
+              <span>El límite máximo en Clasificatoria es de 2 jugadores por grupo; escuadras de 3+ bloquean la cola.</span>
+            </div>
+          </label>
+          <label class="check-item" data-ck="net">
+            <input type="checkbox" data-ck="net">
+            <div>
+              <strong>Conexión estable y tiempo libre para partida completa</strong>
+              <span>Salir antes de tiempo o no reconectar activa bloqueo temporal progresivo de cola competitiva.</span>
+            </div>
+          </label>
+          <label class="check-item" data-ck="plane">
+            <input type="checkbox" data-ck="plane">
+            <div>
+              <strong>Avión adaptado al modo y pool de 3 mapas activos</strong>
+              <span id="ckPlaneHint">Revisa el modo y los 3 mapas posibles antes de confirmar listo.</span>
+            </div>
+          </label>
+        </div>
+        <div class="check-foot">
+          <span id="ckProgress">0 / 4 verificados</span>
+          <button type="button" class="r-fpill" id="ckReset">Reiniciar checklist</button>
+        </div>
+        <div class="tactic-box">
+          <div class="ttitle" id="tacticTitle">Consejo táctico del modo activo</div>
+          <div id="tacticBody">—</div>
+        </div>
+      </div>
+
+      <!-- Tool 4: Reglas Oficiales y Fórmula de PR -->
+      <div class="tool-pane" id="tool-rules" hidden>
+        <div class="rules-grid">
+          <div class="rule-box">
+            <h3>Formato 4v4 sin bots</h3>
+            <p>Partidas exclusivamente entre <b>jugadores reales</b> (4 por equipo) con emparejamiento por habilidad. Solo permite cola en <b>solitario o en dúo</b> y exige un avión de <b>nivel 20</b>.</p>
+          </div>
+          <div class="rule-box">
+            <h3>Rotación propia de 90 min</h3>
+            <p>Cada 30 minutos alterna en orden fijo <b>CME → SA → OP</b>. Por eso 2 de cada 3 horas juega un modo diferente al casual. El mapa se sortea por partida entre <b>3 mapas de día</b>.</p>
+          </div>
+          <div class="rule-box">
+            <h3>Cómo se calculan los PR</h3>
+            <p>Parte de una base de <b id="ruleBaseRp">10 PR</b> multiplicada entre <b>0.5× y 1.5×</b> según distancia a tu PR esperado por MMR (<b>35%</b>), balance de equipos (<b>25%</b>) y tu puntaje en partida (<b>25%</b>). En las primeras <b>20 partidas</b> puede acelerarse hasta <b>+150 PR</b>.</p>
+          </div>
+          <div class="rule-box">
+            <h3>Protección y temporadas</h3>
+            <p>En <b>Recluta</b> solo pierdes <b>50%</b> de PR al perder; en <b>Vanguardia III</b> y <b>As III</b> pierdes <b>75%</b>. Al terminar la temporada tu rango se reinicia, pero conservas íconos, mementos y el marco ganado para la siguiente temporada.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="note">
+      <b>Sincronización automática:</b> los horarios de ventana semanal, temporadas, rangos, fórmula de PR y pools de mapas se leen desde <b>ranked.json</b> (generado directamente desde los configs del juego con <b>tools/actualizar-rotacion.py</b>).
+    </div>
   </div>
 
   <footer>
-    Proyecto de fans, sin afiliación con Starform. Modo y mapa verificados en vivo contra el juego
-    (23:00 UTC → Arctic nieve + TDM, 23:30 UTC → Cañón carmesí noche + Priority Target,
-    01:30 UTC → Cañón carmesí + Priority Target).<br>
-    Imágenes y marcas: propiedad de <img class="foot-logo" src="assets/logo-starform.png" alt="Starform">, extraídas de la instalación del juego para uso informativo de fans.<br>
+    Proyecto de fans, sin afiliación con Starform. Rotación casual y competitiva verificadas contra los archivos oficiales del cliente de Metalstorm.<br>
+    Imágenes, emblemas de rango y marcas: propiedad de <img class="foot-logo" src="assets/logo-starform.png" alt="Starform">, extraídas de la instalación del juego para uso informativo de fans.<br>
     Horarios mostrados en tu hora local según tu navegador.
     <div class="credit">BY DEUS VULT "LYCONS" - [FACH] BRIGADAS AEREAS - CHILE.</div>
   </footer>
 </main>
 
+<div class="toast" id="toast">Listo</div>
+
 <script>
 /* ============================================================
-   ROTACIÓN DE METALSTORM (cada 30 min, en UTC)
-   ------------------------------------------------------------
-   :00  -> Team Deathmatch (TDM)
-   :30  -> Air Superiority (AS) si la hora UTC es PAR
-           Priority Target (PT) si la hora UTC es IMPAR
-   Ej.: 23:00 TDM · 23:30 PT · 00:00 TDM · 00:30 AS
+   DATOS BASE — MODOS Y MAPAS DE METALSTORM
    ============================================================ */
-
 const MODES = {
   tdm: {
     es:'Combate a muerte por equipos', en:'Team Deathmatch', tag:'CME', color:'#4a9be0',
     icon:'assets/icon-tdm.png', bg:'assets/bg-tdm.png',
-    desc:'20 derribos o más kills en 5:30 min. Cada caída cuenta como kill.'
+    desc:'20 derribos o más kills en 5:30 min. Cada caída cuenta como kill.',
+    rankedDesc:'4v4 sin bots · Coordina foco de fuego con tu dúo y controla reabastecimientos para evitar regalar bajas.',
+    tactic:'En 4v4 cada baja pesa más que en casual. Evita entrar solo contra dos enemigos, rota hacia los aros de munición/salud en dúo y protege tu ventaja en el último minuto.'
   },
   as: {
     es:'Superioridad aérea', en:'Air Superiority', tag:'SA', color:'#2fbcd6',
     icon:'assets/icon-as.png', bg:'assets/bg-as.png',
-    desc:'Captura los 3 puntos de control y mantenlos para ganar. El primero en llegar a 200.'
+    desc:'Captura los 3 puntos de control y mantenlos para ganar. El primero en llegar a 200.',
+    rankedDesc:'4v4 sin bots · Controlar 2 de 3 puntos asegura la victoria; evita perseguir bajas lejos de las balizas.',
+    tactic:'Con solo 4 aviones por equipo, perder un piloto deja un punto libre. Lleva al menos un caza ágil o veloz para rotar entre A/B/C y prioriza capturar antes que perseguir kills aisladas.'
   },
   pt: {
     es:'Objetivo prioritario', en:'Priority Target', tag:'OP', color:'#a06ad9',
     icon:'assets/icon-pt.png', bg:'assets/bg-pt.png',
-    desc:'Toma el objetivo central y sobrevive el mayor tiempo posible para sumar puntos.'
+    desc:'Toma el objetivo central y sobrevive el mayor tiempo posible para sumar puntos.',
+    rankedDesc:'4v4 sin bots · Escolta al portador del objetivo o caza al objetivo rival coordinando bengalas y cobertura.',
+    tactic:'Si llevas la corona, vuela pegado al terreno y usa cobertura de pilares/cañones. Si escoltas, intercepta misiles/perseguidores desde altura en lugar de volar pegado al mismo vector.'
   },
   ctf: {
     es:'Captura la bandera', en:'Capture the Flag', tag:'CB', color:'#e0b41f',
     icon:'assets/icon-ctf.png', bg:'assets/bg-ctf.png',
-    desc:'Roba la bandera enemiga y tráela a tu base sin que te derriben.'
+    desc:'Roba la bandera enemiga y tráela a tu base sin que te derriben.',
+    rankedDesc:'4v4 · Protege al portador y coordina intercepciones en la ruta de retorno.'
   },
   vip: {
     es:'Combate a muerte vip', en:'VIP Deathmatch', tag:'VIP', color:'#37cc8f',
     icon:'assets/icon-vip.png', bg:'assets/bg-vip.png',
-    desc:'Protege a tu VIP y derriba al objetivo enemigo: los VIP valen más puntos.'
+    desc:'Protege a tu VIP y derriba al objetivo enemigo: los VIP valen más puntos.',
+    rankedDesc:'4v4 · Prioriza defender al VIP propio y enfocar al VIP rival.'
   },
   elim: {
     es:'Eliminación', en:'Elimination', tag:'ELIM', color:'#9aa5b5',
     icon:'assets/icon-elim.png', bg:null,
-    desc:'Sin reapariciones. Gana 2 de 3 rondas o cruza primero el anillo final.'
+    desc:'Sin reapariciones. Gana 2 de 3 rondas o cruza primero el anillo final.',
+    rankedDesc:'4v4 · Sin reapariciones; juega por posición y superioridad numérica.'
   }
 };
 
-/* ============================================================
-   MAPAS — nombres oficiales en español (loc-es-ES.config)
-   ============================================================ */
 const MAPAS = {
-  Arctic:      { base:'Rumbo al hielo',    day:'Rumbo al hielo',    night:'Noche rumbo al hielo',        snow:'Nieve rumbo al hielo',        wall:'assets/wall-arctic.jpg' },
-  Canyon:      { base:'Cañón carmesí',     day:'Cañón carmesí',     night:'Noche de cañón carmesí',      sunrise:'Sonrisa cañón carmesí',     wall:'assets/wall-canyon.jpg' },
-  Seastacks:   { base:'Tormenta desatada', day:'Tormenta desatada', night:'Noche de tormenta desatada',                                      wall:'assets/wall-seastacks.jpg' },
-  Stoneforest: { base:'Bosque de Piedra',  day:'Bosque de Piedra',  night:'Noche del Bosque de Piedra',wall:'assets/wall-stoneforest.jpg' },
-  Volcano:     { base:'Crisol',            day:'Crisol',            night:'Noche de crisol',                                                     wall:'assets/wall-volcano.jpg' },
-  Countdown:   { base:'Cuenta atrás',      day:'Cuenta atrás',      night:'Noche de cuenta atrás',                                          wall:'assets/wall-countdown.jpg' },
-  Colossus:    { base:'Coloso',            day:'Coloso',            night:'Noche de coloso',                                                wall:'assets/wall-colossus.jpg' },
-  Enclave:     { base:'Enclave',           day:'Enclave' }
+  Arctic:      { base:'Rumbo al hielo',    day:'Rumbo al hielo',    night:'Noche rumbo al hielo',        snow:'Nieve rumbo al hielo',        wall:'assets/wall-arctic.jpg',      tip:'Abierto · Largo alcance / radar' },
+  Canyon:      { base:'Cañón carmesí',     day:'Cañón carmesí',     night:'Noche de cañón carmesí',      sunrise:'Sonrisa cañón carmesí',     wall:'assets/wall-canyon.jpg',      tip:'Cobertura baja · Combate cerrado' },
+  Seastacks:   { base:'Tormenta desatada', day:'Tormenta desatada', night:'Noche de tormenta desatada',                                      wall:'assets/wall-seastacks.jpg',   tip:'Islas y túneles · Media distancia' },
+  Stoneforest: { base:'Bosque de Piedra',  day:'Bosque de Piedra',  night:'Noche del Bosque de Piedra',                                      wall:'assets/wall-stoneforest.jpg', tip:'Pilares densos · Giros cerrados' },
+  Volcano:     { base:'Crisol',            day:'Crisol',            night:'Noche de crisol',                                                 wall:'assets/wall-volcano.jpg',     tip:'Cráter vertical · Emboscadas' },
+  Countdown:   { base:'Cuenta atrás',      day:'Cuenta atrás',      night:'Noche de cuenta atrás',                                           wall:'assets/wall-countdown.jpg',   tip:'Base militar · Alturas mixtas' },
+  Colossus:    { base:'Coloso',            day:'Coloso',            night:'Noche de coloso',                                                 wall:'assets/wall-colossus.jpg',    tip:'Acantilados · Flanqueos rápidos' },
+  Enclave:     { base:'Enclave',           day:'Enclave',                                                                                    tip:'Arena táctica' }
 };
 
 function nombreMapa(mapa, variante) {
@@ -477,48 +1179,79 @@ function nombreMapa(mapa, variante) {
   return mapa + (variante && variante !== 'day' ? ' (' + variante + ')' : '');
 }
 
-/* ids de modo usados por el calendario del juego -> ids de la pagina */
 const MODO_IDS = {
-  deathmatch: 'tdm', control: 'as', prioritytarget: 'pt',
-  capturetheflag: 'ctf', elimination: 'elim', vipdeathmatch: 'vip'
+  deathmatch: 'tdm', control: 'as', 'control-points': 'as',
+  prioritytarget: 'pt', 'priority-target': 'pt',
+  capturetheflag: 'ctf', 'capture-the-flag': 'ctf',
+  elimination: 'elim', vipdeathmatch: 'vip'
 };
 
-/* Rotación completa (modo + mapa + variante) — se carga de rotacion.json */
-let ROTACION = null;
-
-function slotDe(fecha) {
-  if (!ROTACION || !ROTACION.slots || !ROTACION.slots.length) return null;
-  const n = ROTACION.slots.length;
-  const seg = Math.floor(fecha.getTime() / 1000);
-  let i = Math.floor((seg - ROTACION.referenceUnixSeconds) / ROTACION.slotSeconds) % n;
-  if (i < 0) i += n;
-  const partes = String(ROTACION.slots[i]).split(':');
-  const mapa = partes[0], variante = partes[1] || 'day', modo = partes[2] || 'deathmatch';
-  let modoId = MODO_IDS[modo];
-  if (!modoId) { registrarModo(modo, null); modoId = modo; }
-  return { indice: i, mapa, variante, modoId, nombre: nombreMapa(mapa, variante) };
-}
-
 /* ============================================================
-   EVENTOS / LTM
-   ------------------------------------------------------------
-   Las reglas se cargan desde "eventos.json" (mismo repo, se puede
-   editar desde GitHub sin tocar este HTML). También puedes fijar
-   reglas locales de respaldo aquí abajo:
-   OVERRIDES = [
-     { desde:'2026-10-01T00:00:00Z', hasta:'2026-10-08T00:00:00Z', modo:'ctf', titulo:'Captura la Bandera' }
-   ]
+   RESPALDO INTEGRADO DE CLASIFICATORIA (se actualiza con ranked.json)
    ============================================================ */
-const OVERRIDES = [];
+let RANKED = {
+  referenceUnixSeconds: 1483315200,
+  secondsPerWeek: 604800,
+  modeConfig: {
+    playlistModeKeys: ['deathmatch', 'control-points', 'priority-target'],
+    rotationIntervalMinutes: 30,
+    membersPerTeam: 4,
+    maxPartySize: 2,
+    requiredPlaneLevel: 20,
+    leaderboardTopCount: 100,
+    leaderboardMinRp: 400,
+    seasonEndGraceMinutes: 60,
+    weeklyWindows: [{ startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 }]
+  },
+  mapPools: {
+    deathmatch: ['Canyon', 'Seastacks', 'Arctic'],
+    'control-points': ['Canyon', 'Seastacks', 'Arctic'],
+    'priority-target': ['Canyon', 'Stoneforest', 'Arctic']
+  },
+  seasonMapPoolOverrides: {},
+  seasons: [
+    { id: 'ranked-season:s0', shortId: 's0', titleEs: 'Temporada por clasificación 0', titleEn: 'Ranked Season 0', startTimeMs: 1793491200000, endTimeMs: 1803906000000 },
+    { id: 'ranked-season:s1', shortId: 's1', titleEs: 'Temporada por clasificación 1', titleEn: 'Ranked Season 1', startTimeMs: 1804766400000, endTimeMs: 1812373200000 }
+  ],
+  ranks: [
+    { rankId: 1, tierId: 'recruit',    division: 0, nameEs: 'Recluta',        nameEn: 'Recruit',      minRp: 0,    lossPercent: 50,  icon: 'assets/ranked-recruit.png',    rewardIcon: 'ranked-wingman',    rewardFrame: null },
+    { rankId: 2, tierId: 'vanguard',   division: 3, nameEs: 'Vanguardia III', nameEn: 'Vanguard III', minRp: 100,  lossPercent: 75,  icon: 'assets/ranked-vanguard-3.png', rewardIcon: 'ranked-vanguard',   rewardFrame: 'vanguard' },
+    { rankId: 3, tierId: 'vanguard',   division: 2, nameEs: 'Vanguardia II',  nameEn: 'Vanguard II',  minRp: 200,  lossPercent: 100, icon: 'assets/ranked-vanguard-2.png', rewardIcon: null,                rewardFrame: null },
+    { rankId: 4, tierId: 'vanguard',   division: 1, nameEs: 'Vanguardia I',   nameEn: 'Vanguard I',   minRp: 300,  lossPercent: 100, icon: 'assets/ranked-vanguard-1.png', rewardIcon: null,                rewardFrame: null },
+    { rankId: 5, tierId: 'ace',        division: 3, nameEs: 'As III',         nameEn: 'Ace III',      minRp: 400,  lossPercent: 75,  icon: 'assets/ranked-ace-3.png',      rewardIcon: 'ranked-ace',        rewardFrame: 'ace' },
+    { rankId: 6, tierId: 'ace',        division: 2, nameEs: 'As II',          nameEn: 'Ace II',       minRp: 600,  lossPercent: 100, icon: 'assets/ranked-ace-2.png',      rewardIcon: null,                rewardFrame: null },
+    { rankId: 7, tierId: 'ace',        division: 1, nameEs: 'As I',           nameEn: 'Ace I',        minRp: 800,  lossPercent: 100, icon: 'assets/ranked-ace-1.png',      rewardIcon: null,                rewardFrame: null },
+    { rankId: 8, tierId: 'skybreaker', division: 0, nameEs: 'Rompecielos',    nameEn: 'Skybreaker',   minRp: 1000, lossPercent: 100, icon: 'assets/ranked-skybreaker.png', rewardIcon: 'ranked-skybreaker', rewardFrame: 'skybreaker' }
+  ],
+  pointsConfig: {
+    baseRp: 10, multiplierMin: 0.5, multiplierMax: 1.5,
+    pullWeight: 0.35, teamWeight: 0.25, performanceWeight: 0.25,
+    pullWindowRp: 150, accelerationMatchCount: 20, accelerationMaxWinRp: 150, accelerationMaxTargetRp: 950
+  }
+};
 
+const REWARD_ICON_LABELS = {
+  'ranked-wingman': 'Ícono Wingman',
+  'ranked-vanguard': 'Ícono Vanguardia',
+  'ranked-ace': 'Ícono As',
+  'ranked-skybreaker': 'Ícono Rompecielos'
+};
+const REWARD_FRAME_LABELS = {
+  vanguard: 'Marco Vanguardia',
+  ace: 'Marco As',
+  skybreaker: 'Marco Rompecielos'
+};
+
+let ROTACION = null;
+const OVERRIDES = [];
 const SLOT_MS = 30 * 60 * 1000;
-const REGLAS = []; // { ini, fin, modo, titulo, color }
+const REGLAS = [];
 
 function registrarModo(id, def) {
   if (!MODES[id] && id) {
     MODES[id] = Object.assign({
       es: id, en: id, tag: String(id).slice(0, 4).toUpperCase(),
-      color: '#8fa3b3', icon: null, bg: null, desc: ''
+      color: '#8fa3b3', icon: null, bg: null, desc: '', rankedDesc: ''
     }, def || {});
   }
 }
@@ -532,9 +1265,9 @@ function agregarRegla(r) {
     REGLAS.push({ ini, fin, modo: r.modo, titulo: r.titulo || '', color: r.color || null });
   } catch (e) {}
 }
-
 OVERRIDES.forEach(agregarRegla);
 
+/* ---------- Carga dinámica de JSONs ---------- */
 if (typeof fetch === 'function') {
   try {
     fetch('eventos.json?t=' + Date.now(), { cache: 'no-store' })
@@ -542,26 +1275,83 @@ if (typeof fetch === 'function') {
       .then(j => {
         if (j && Array.isArray(j.reglas)) {
           j.reglas.forEach(agregarRegla);
-          ultimoSlot = 0; // refresca la lista de franjas con las reglas nuevas
-          modoActual = null; // refresca el estilo de la tarjeta
-          render();
+          ultimoSlot = 0; modoActual = null; render();
         }
-      })
-      .catch(() => {});
+      }).catch(() => {});
   } catch (e) {}
   try {
     fetch('rotacion.json?t=' + Date.now(), { cache: 'no-store' })
       .then(r => (r && r.ok) ? r.json() : null)
       .then(j => {
         if (j && Array.isArray(j.slots) && j.slots.length) {
-          ROTACION = j;
-          ultimoSlot = 0; // refresca mapa actual/proximo en toda la interfaz
-          modoActual = null;
+          ROTACION = j; ultimoSlot = 0; modoActual = null; render();
+        }
+      }).catch(() => {});
+  } catch (e) {}
+  try {
+    fetch('ranked.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => (r && r.ok) ? r.json() : null)
+      .then(j => {
+        if (j && j.modeConfig && Array.isArray(j.ranks)) {
+          RANKED = j;
+          ultimoSlotRanked = 0; rModoActual = null;
+          renderRankedLadder();
+          renderCalculator();
           render();
         }
-      })
-      .catch(() => {});
+      }).catch(() => {});
   } catch (e) {}
+}
+
+/* ============================================================
+   UTILIDADES DE TIEMPO Y FORMATO
+   ============================================================ */
+const pad = n => String(n).padStart(2, '0');
+const fmtHora = d => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+const fmtHoraSeg = (d, tz) => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit', ...(tz ? { timeZone: tz } : {}) });
+const fmtDiaHora = d => {
+  const dia = d.toLocaleDateString('es-ES', { weekday:'short' }).replace('.', '');
+  return dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + fmtHora(d);
+};
+const fmtFechaCorta = d => d.toLocaleDateString('es-ES', { day:'numeric', month:'short' });
+
+function mmss(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+}
+function fmtDuracionLarga(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (d > 0) return d + 'd ' + pad(h) + 'h ' + pad(m) + 'm';
+  return pad(h) + ':' + pad(m) + ':' + pad(s);
+}
+
+const AVISO_MS = 5 * 60 * 1000;
+function colorTemporizador(restante) {
+  if (restante > AVISO_MS) return '';
+  const r = Math.max(0, Math.min(1, restante / AVISO_MS));
+  const g = Math.round(59 + (213 - 59) * r);
+  const b = Math.round(48 + (79 - 48) * r);
+  return 'rgb(255,' + g + ',' + b + ')';
+}
+
+/* ============================================================
+   LÓGICA CASUAL (event-schedule.config / rotacion.json)
+   ============================================================ */
+function slotDe(fecha) {
+  if (!ROTACION || !ROTACION.slots || !ROTACION.slots.length) return null;
+  const n = ROTACION.slots.length;
+  const seg = Math.floor(fecha.getTime() / 1000);
+  let i = Math.floor((seg - ROTACION.referenceUnixSeconds) / ROTACION.slotSeconds) % n;
+  if (i < 0) i += n;
+  const partes = String(ROTACION.slots[i]).split(':');
+  const mapa = partes[0], variante = partes[1] || 'day', modo = partes[2] || 'deathmatch';
+  let modoId = MODO_IDS[modo];
+  if (!modoId) { registrarModo(modo, null); modoId = modo; }
+  return { indice: i, mapa, variante, modoId, nombre: nombreMapa(mapa, variante) };
 }
 
 function modoPara(fecha) {
@@ -571,8 +1361,7 @@ function modoPara(fecha) {
   }
   const slot = slotDe(fecha);
   if (slot) return slot.modoId;
-  const h = fecha.getUTCHours();
-  const m = fecha.getUTCMinutes();
+  const h = fecha.getUTCHours(), m = fecha.getUTCMinutes();
   if (m < 30) return 'tdm';
   return (h % 2 === 0) ? 'as' : 'pt';
 }
@@ -583,29 +1372,119 @@ function inicioFranja(fecha) {
   return d;
 }
 
-const pad = n => String(n).padStart(2, '0');
-const fmtHora = d => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-const fmtHoraSeg = (d, tz) => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit', ...(tz ? { timeZone: tz } : {}) });
-
-function mmss(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+/* ============================================================
+   LÓGICA COMPETITIVA (RankedScheduleMath exacto del cliente)
+   ============================================================ */
+function rankedSeasonAt(nowMs) {
+  const seasons = RANKED.seasons || [];
+  let active = null, next = null;
+  for (const s of seasons) {
+    if (nowMs >= s.startTimeMs && nowMs < s.endTimeMs) active = s;
+    else if (s.startTimeMs > nowMs && (!next || s.startTimeMs < next.startTimeMs)) next = s;
+  }
+  return { active, next };
 }
 
-/* Amarillo -> rojo en los últimos 5 minutos del minutero */
-const AVISO_MS = 5 * 60 * 1000;
-function colorTemporizador(restante) {
-  if (restante > AVISO_MS) return '';
-  const r = Math.max(0, Math.min(1, restante / AVISO_MS));
-  const g = Math.round(59 + (213 - 59) * r);
-  const b = Math.round(48 + (79 - 48) * r);
-  return 'rgb(255,' + g + ',' + b + ')';
+function rankedWindowStateAt(unixSec) {
+  const ref = RANKED.referenceUnixSeconds || 1483315200;
+  const secWeek = RANKED.secondsPerWeek || 604800;
+  const windows = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows) || [];
+  const secIntoWeek = ((unixSec - ref) % secWeek + secWeek) % secWeek;
+  let isOpen = false;
+  let windowEndSec = 0;
+  let nextOpenSec = 0;
+  let activeWin = windows[0] || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
+
+  for (const w of windows) {
+    const winStartSec = ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
+    const sinceStart = (secIntoWeek - winStartSec + secWeek) % secWeek;
+    const durSec = w.durationMinutes * 60;
+    if (sinceStart < durSec) {
+      const endSec = unixSec - sinceStart + durSec;
+      if (!isOpen || endSec > windowEndSec) { windowEndSec = endSec; activeWin = w; }
+      isOpen = true;
+    } else {
+      const openSec = unixSec - sinceStart + secWeek;
+      if (!nextOpenSec || openSec < nextOpenSec) { nextOpenSec = openSec; activeWin = w; }
+    }
+  }
+  // Comprobar también que exista temporada activa
+  const { active: season, next: nextSeason } = rankedSeasonAt(unixSec * 1000);
+  if (!season) {
+    isOpen = false;
+    if (nextSeason) {
+      // Buscar primera apertura dentro de la siguiente temporada
+      const sStart = Math.floor(nextSeason.startTimeMs / 1000);
+      const st = rankedWindowStateRaw(sStart);
+      nextOpenSec = st.isOpen ? sStart : st.nextOpenSec;
+    }
+  } else if (isOpen && windowEndSec * 1000 > season.endTimeMs) {
+    windowEndSec = Math.floor(season.endTimeMs / 1000);
+  }
+  return { isOpen, windowEndSec, nextOpenSec, activeWin, season, nextSeason };
 }
 
+function rankedWindowStateRaw(unixSec) {
+  const ref = RANKED.referenceUnixSeconds || 1483315200;
+  const secWeek = RANKED.secondsPerWeek || 604800;
+  const windows = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows) || [];
+  const secIntoWeek = ((unixSec - ref) % secWeek + secWeek) % secWeek;
+  let isOpen = false, windowEndSec = 0, nextOpenSec = 0;
+  for (const w of windows) {
+    const winStartSec = ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
+    const sinceStart = (secIntoWeek - winStartSec + secWeek) % secWeek;
+    const durSec = w.durationMinutes * 60;
+    if (sinceStart < durSec) {
+      const endSec = unixSec - sinceStart + durSec;
+      if (!isOpen || endSec > windowEndSec) windowEndSec = endSec;
+      isOpen = true;
+    } else {
+      const openSec = unixSec - sinceStart + secWeek;
+      if (!nextOpenSec || openSec < nextOpenSec) nextOpenSec = openSec;
+    }
+  }
+  return { isOpen, windowEndSec, nextOpenSec };
+}
+
+function rankedSlotAt(unixSec) {
+  const ref = RANKED.referenceUnixSeconds || 1483315200;
+  const mc = RANKED.modeConfig || {};
+  const keys = mc.playlistModeKeys && mc.playlistModeKeys.length ? mc.playlistModeKeys : ['deathmatch', 'control-points', 'priority-target'];
+  const intervalSec = (mc.rotationIntervalMinutes || 30) * 60;
+  const intervals = Math.floor((unixSec - ref) / intervalSec);
+  const idx = ((intervals % keys.length) + keys.length) % keys.length;
+  const modeKey = keys[idx];
+  const modoId = MODO_IDS[modeKey] || 'tdm';
+  const startSec = ref + intervals * intervalSec;
+  const endSec = startSec + intervalSec;
+  const { active: season } = rankedSeasonAt(unixSec * 1000);
+  const ov = season && RANKED.seasonMapPoolOverrides && RANKED.seasonMapPoolOverrides[season.id];
+  const pool = (ov && ov[modeKey]) || (RANKED.mapPools && RANKED.mapPools[modeKey]) || ['Canyon', 'Seastacks', 'Arctic'];
+  return { intervals, idx, modeKey, modoId, startSec, endSec, pool };
+}
+
+function describeWeeklyWindowLocal(w) {
+  if (!w) return '';
+  const ref = RANKED.referenceUnixSeconds || 1483315200;
+  const startSec = ref + ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
+  const endSec = startSec + w.durationMinutes * 60;
+  const dIni = new Date(startSec * 1000);
+  const dFin = new Date(endSec * 1000);
+  return 'Sesión semanal: ' + fmtDiaHora(dIni) + ' → ' + fmtDiaHora(dFin) + ' (' + Math.round(w.durationMinutes / 60) + 'h)';
+}
+
+/* ============================================================
+   REFERENCIAS DOM Y ESTADO DE INTERFAZ
+   ============================================================ */
 const $ = id => document.getElementById(id);
 const els = {
+  // Tabs
+  tabCasual:$('tabCasual'), tabRanked:$('tabRanked'),
+  tabRankedMeta:$('tabRankedMeta'), tabRankedMetaTxt:$('tabRankedMetaTxt'),
+  panelCasual:$('panelCasual'), panelRanked:$('panelRanked'),
+  // Casual
   card:$('card'), badge:$('badge'), modeIcon:$('modeIcon'),
-  iconWrap:document.querySelector('.mode-icon-wrap'),
+  iconWrap:document.querySelector('#panelCasual .mode-icon-wrap'),
   modeEs:$('modeEs'), modeEn:$('modeEn'), modeDesc:$('modeDesc'),
   timer:$('timer'), nextMode:$('nextMode'), nextTime:$('nextTime'),
   bar:$('bar'), slotStart:$('slotStart'), slotEnd:$('slotEnd'),
@@ -613,19 +1492,97 @@ const els = {
   bgA:$('bgA'), bgB:$('bgB'),
   evBanner:$('eventBanner'), evText:$('eventText'),
   chips:$('chips'), mapNow:$('mapNow'), mapNext:$('mapNext'),
-  chipNow:$('chipNow'), chipNext:$('chipNext')
+  chipNow:$('chipNow'), chipNext:$('chipNext'),
+  // Ranked
+  rStatusBox:$('rStatusBox'), rStatusLabel:$('rStatusLabel'),
+  rStatusCountdown:$('rStatusCountdown'), rStatusSub:$('rStatusSub'),
+  rSeasonTitle:$('rSeasonTitle'), rSeasonPct:$('rSeasonPct'),
+  rSeasonRem:$('rSeasonRem'), rSeasonBar:$('rSeasonBar'), rSeasonNext:$('rSeasonNext'),
+  rCard:$('rCard'), rModeIcon:$('rModeIcon'), rModeEs:$('rModeEs'), rModeEn:$('rModeEn'),
+  rFormatPill:$('rFormatPill'), rBadge:$('rBadge'), rModeDesc:$('rModeDesc'),
+  rPoolGrid:$('rPoolGrid'), rTimer:$('rTimer'), rNextMode:$('rNextMode'), rNextTime:$('rNextTime'),
+  rBar:$('rBar'), rSlotStart:$('rSlotStart'), rSlotEnd:$('rSlotEnd'),
+  rCasualDiff:$('rCasualDiff'), rCasualNowTxt:$('rCasualNowTxt'),
+  rSchedule:$('rSchedule'),
+  tacticTitle:$('tacticTitle'), tacticBody:$('tacticBody'), ckPlaneHint:$('ckPlaneHint'),
+  toast:$('toast')
 };
 
+let activeTab = 'casual';
 let ultimoSlot = 0;
+let ultimoSlotRanked = 0;
 let modoActual = null;
 let sigActual = null;
+let rModoActual = null;
+let rSigActual = null;
+let rPoolKeyActual = '';
 let frontLayer = 0;
+let rFilterMode = 'all';
+let rOpenOnly = false;
+let rankedAlertEnabled = false;
+let lastAlertedInterval = -1;
 const cache = {};
 
 function set(id, el, texto) {
-  if (cache[id] !== texto) { cache[id] = texto; el.textContent = texto; }
+  if (el && cache[id] !== texto) { cache[id] = texto; el.textContent = texto; }
 }
 
+let toastTimer = null;
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2500);
+}
+
+/* ---------- Cambio de pestaña Casual / Competitiva ---------- */
+function setTab(tab, updateHash = true) {
+  activeTab = (tab === 'ranked') ? 'ranked' : 'casual';
+  const isR = activeTab === 'ranked';
+  document.body.classList.toggle('mode-ranked', isR);
+  els.tabCasual.classList.toggle('active', !isR);
+  els.tabRanked.classList.toggle('active', isR);
+  els.tabCasual.setAttribute('aria-selected', String(!isR));
+  els.tabRanked.setAttribute('aria-selected', String(isR));
+  els.panelCasual.hidden = isR;
+  els.panelRanked.hidden = !isR;
+  try { localStorage.setItem('ms_active_tab', activeTab); } catch (e) {}
+  if (updateHash) {
+    try { history.replaceState(null, '', isR ? '#competitiva' : '#casual'); } catch (e) {}
+  }
+  lastFavKey = '';
+  render();
+}
+
+els.tabCasual.addEventListener('click', () => setTab('casual'));
+els.tabRanked.addEventListener('click', () => setTab('ranked'));
+$('rJumpCasual').addEventListener('click', () => setTab('casual'));
+
+/* ---------- Sub-pestañas de Herramientas Competitivas ---------- */
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.tool;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tool-pane').forEach(p => { p.hidden = (p.id !== 'tool-' + t); });
+    try { localStorage.setItem('ms_ranked_tool', t); } catch (e) {}
+  });
+});
+
+/* ---------- Filtros de Próximas Franjas Competitivas ---------- */
+document.querySelectorAll('#rFilterPills .r-fpill[data-rf]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    rFilterMode = btn.dataset.rf;
+    document.querySelectorAll('#rFilterPills .r-fpill[data-rf]').forEach(b => b.classList.toggle('active', b === btn));
+    renderRankedSchedule(Math.floor(Date.now() / 1000));
+  });
+});
+$('rOpenOnlyBtn').addEventListener('click', () => {
+  rOpenOnly = !rOpenOnly;
+  $('rOpenOnlyBtn').classList.toggle('active', rOpenOnly);
+  renderRankedSchedule(Math.floor(Date.now() / 1000));
+});
+
+/* ---------- Fondos y Favicon dinámico ---------- */
 function setFondo(url) {
   const layers = [els.bgA, els.bgB];
   if (layers[frontLayer].dataset.url === (url || '')) return;
@@ -638,22 +1595,24 @@ function setFondo(url) {
   frontLayer = next;
 }
 
-/* Favicon dinámico de la pestaña: siglas del modo con su color.
-   Así la pestaña se reconoce de un vistazo sin abrirla. */
 const favLink = document.querySelector('link[rel="icon"]');
-function setFavicon(tag, color) {
+let lastFavKey = '';
+function setFavicon(tag, color, isRanked) {
+  const key = tag + '|' + color + '|' + (isRanked ? 'R' : 'C');
+  if (key === lastFavKey) return;
+  lastFavKey = key;
   try {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const x = c.getContext('2d');
-    x.fillStyle = '#0b1016';
+    x.fillStyle = isRanked ? '#1a0c12' : '#0b1016';
     if (x.roundRect) { x.beginPath(); x.roundRect(0, 0, 64, 64, 14); x.fill(); }
     else { x.fillRect(0, 0, 64, 64); }
-    x.strokeStyle = color || '#4a9be0';
+    x.strokeStyle = isRanked ? '#ffbf29' : (color || '#4a9be0');
     x.lineWidth = 5;
     if (x.roundRect) { x.beginPath(); x.roundRect(5, 5, 54, 54, 11); x.stroke(); }
     else { x.strokeRect(5, 5, 54, 54); }
-    x.fillStyle = '#ffffff';
+    x.fillStyle = isRanked ? '#ffbf29' : '#ffffff';
     x.font = 'bold ' + (String(tag).length > 3 ? 17 : 22) + 'px sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
@@ -669,8 +1628,310 @@ function setChipFondo(el, s) {
   el.style.backgroundImage = m ? 'url("' + m + '")' : 'none';
 }
 
+/* ============================================================
+   ALERTA SONORA / NOTIFICACIÓN + EXPORTADOR .ICS + COPIAR ESTADO
+   ============================================================ */
+function playSoftChime() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    [587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.38);
+    });
+  } catch (e) {}
+}
+
+function updateAlertBtnUI() {
+  const b = $('btnRankedAlert');
+  b.classList.toggle('active', rankedAlertEnabled);
+  b.textContent = rankedAlertEnabled ? '🔔 Aviso 5 min activo' : '🔔 Aviso 5 min antes';
+}
+
+$('btnRankedAlert').addEventListener('click', () => {
+  rankedAlertEnabled = !rankedAlertEnabled;
+  try { localStorage.setItem('ms_ranked_alert', rankedAlertEnabled ? '1' : '0'); } catch (e) {}
+  updateAlertBtnUI();
+  if (rankedAlertEnabled) {
+    playSoftChime();
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    showToast('Aviso activado: sonará 5 min antes del cambio de modo Ranked');
+  } else {
+    showToast('Aviso de cambio desactivado');
+  }
+});
+
+$('btnRankedIcs').addEventListener('click', () => {
+  const w = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows && RANKED.modeConfig.weeklyWindows[0]) || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
+  const byDay = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][w.startDayOfWeekUtc - 1] || 'TH';
+  const nowSec = Math.floor(Date.now() / 1000);
+  const st = rankedWindowStateRaw(nowSec);
+  const startSec = st.isOpen ? (st.windowEndSec - w.durationMinutes * 60) : st.nextOpenSec;
+  const endSec = startSec + w.durationMinutes * 60;
+  const toIcsUtc = sec => new Date(sec * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Metalstorm Rotacion//Clasificatoria//ES',
+    'BEGIN:VEVENT',
+    'UID:metalstorm-ranked-weekly@metal-rotation',
+    'DTSTAMP:' + toIcsUtc(nowSec),
+    'DTSTART:' + toIcsUtc(startSec),
+    'DTEND:' + toIcsUtc(endSec),
+    'RRULE:FREQ=WEEKLY;BYDAY=' + byDay,
+    'SUMMARY:Metalstorm — Sesión Clasificatoria (Ranked 4v4)',
+    'DESCRIPTION:Ventana semanal de Clasificatoria abierta (' + Math.round(w.durationMinutes / 60) + ' horas). Requiere aeronave Nivel 20. Solo o Dúo.',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT15M',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Metalstorm Clasificatoria abre en 15 minutos',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'metalstorm-clasificatoria.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('Calendario .ics descargado (evento semanal con aviso -15m)');
+});
+
+$('btnRankedCopy').addEventListener('click', () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ws = rankedWindowStateAt(nowSec);
+  const rs = rankedSlotAt(nowSec);
+  const rNext = rankedSlotAt(rs.endSec);
+  const mNow = MODES[rs.modoId] || MODES.tdm;
+  const mNext = MODES[rNext.modoId] || MODES.tdm;
+  const mapsTxt = rs.pool.map(m => nombreMapa(m, 'day')).join(' · ');
+  const estado = ws.isOpen
+    ? 'ABIERTA (cierra en ' + fmtDuracionLarga((ws.windowEndSec - nowSec) * 1000) + ')'
+    : 'CERRADA (abre ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ')';
+  const txt =
+    'Metalstorm Clasificatoria (4v4 · Nv.20)\n' +
+    'Estado: ' + estado + '\n' +
+    'Modo actual: ' + mNow.es.toUpperCase() + ' (' + mmss((rs.endSec - nowSec) * 1000) + ' restantes)\n' +
+    'Pool de mapas: ' + mapsTxt + '\n' +
+    'Siguiente modo (' + fmtHora(new Date(rs.endSec * 1000)) + '): ' + mNext.es.toUpperCase();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('Estado Competitivo copiado al portapapeles')).catch(() => showToast('No se pudo copiar'));
+  } else {
+    showToast('Copiado no disponible en este navegador');
+  }
+});
+
+/* ============================================================
+   CALCULADORA DE PR + ESCALERA DE RANGOS + CHECKLIST
+   ============================================================ */
+function getRankForRp(rp) {
+  const ranks = RANKED.ranks || [];
+  let current = ranks[0];
+  let nextRank = null;
+  for (let i = 0; i < ranks.length; i++) {
+    if (rp >= ranks[i].minRp) {
+      current = ranks[i];
+      nextRank = ranks[i + 1] || null;
+    }
+  }
+  return { current, nextRank };
+}
+
+function renderCalculator() {
+  const rpEl = $('rpInput');
+  const rp = Math.max(0, Math.min(9999, parseInt(rpEl.value, 10) || 0));
+  const calib = $('rpCalib').checked;
+  const wr = parseInt($('rpWr').value, 10) || 60;
+  $('rpWrVal').textContent = wr + '%';
+
+  const pc = RANKED.pointsConfig || { baseRp: 10, multiplierMin: 0.5, multiplierMax: 1.5, accelerationMaxWinRp: 150 };
+  const base = pc.baseRp || 10;
+  const highWin = Math.round(base * (pc.multiplierMax || 1.5));
+  const lowWin = Math.max(1, Math.round(base * 0.7));
+  $('calcBaseTxt').textContent = 'base ' + base + ' PR';
+  $('ruleBaseRp').textContent = base + ' PR';
+
+  const { current, nextRank } = getRankForRp(rp);
+  const goalVal = $('rpGoal').value;
+  let targetRp = nextRank ? nextRank.minRp : rp;
+  let targetLabel = nextRank ? nextRank.nameEs : 'Rango máximo alcanzado';
+  if (goalVal !== 'next') {
+    targetRp = parseInt(goalVal, 10) || 400;
+    const found = (RANKED.ranks || []).find(r => r.minRp === targetRp);
+    targetLabel = found ? found.nameEs : (targetRp + ' PR');
+  }
+
+  $('calcEmblem').src = current.icon;
+  $('calcRankName').textContent = current.nameEs + ' (' + current.nameEn + ')';
+
+  const needed = Math.max(0, targetRp - rp);
+  if (nextRank) {
+    const span = Math.max(1, nextRank.minRp - current.minRp);
+    const pct = Math.min(100, Math.max(0, ((rp - current.minRp) / span) * 100));
+    $('calcProgBar').style.width = pct.toFixed(1) + '%';
+    $('calcRankSub').textContent = rp + ' / ' + nextRank.minRp + ' PR · Faltan ' + (nextRank.minRp - rp) + ' PR para ' + nextRank.nameEs;
+  } else {
+    $('calcProgBar').style.width = '100%';
+    $('calcRankSub').textContent = rp + ' PR · En la cima de Clasificatoria (Top 100 abierto)';
+  }
+
+  $('rpGoalHint').textContent = needed > 0
+    ? 'Meta: ' + targetLabel + ' (' + targetRp + ' PR) · Te faltan ' + needed + ' PR'
+    : '✓ Ya superaste el objetivo seleccionado (' + targetLabel + ')';
+
+  // Badges de estado
+  const minLb = (RANKED.modeConfig && RANKED.modeConfig.leaderboardMinRp) || 400;
+  const lossRp = Math.round(base * (current.lossPercent / 100));
+  const badges = [];
+  if (current.lossPercent < 100) {
+    badges.push('<span class="calc-badge prot">Protección: pierdes ' + current.lossPercent + '% (~-' + lossRp + ' PR)</span>');
+  } else {
+    badges.push('<span class="calc-badge">Derrota completa: 100% (~-' + lossRp + ' PR)</span>');
+  }
+  if (rp >= minLb) {
+    badges.push('<span class="calc-badge top100">✓ Elegible para Top 100 Global</span>');
+  } else {
+    badges.push('<span class="calc-badge">Faltan ' + (minLb - rp) + ' PR para Top 100 (As III)</span>');
+  }
+  // Marco más alto garantizado
+  let frame = null;
+  for (const r of (RANKED.ranks || [])) {
+    if (rp >= r.minRp && r.rewardFrame) frame = r.rewardFrame;
+  }
+  if (frame) badges.push('<span class="calc-badge top100">Premio asegurado: ' + (REWARD_FRAME_LABELS[frame] || frame) + '</span>');
+  $('calcBadges').innerHTML = badges.join('');
+
+  // Escenarios de victorias netas y partidas totales según winrate
+  const pWin = wr / 100, pLoss = 1 - pWin;
+  function calcMatches(avgWin) {
+    if (needed <= 0) return { netWins: 0, totalGames: 0 };
+    const netWins = Math.ceil(needed / avgWin);
+    const expectedDelta = pWin * avgWin - pLoss * lossRp;
+    const totalGames = expectedDelta > 0.2 ? Math.ceil(needed / expectedDelta) : null;
+    return { netWins, totalGames };
+  }
+  const sHigh = calcMatches(highWin);
+  const sAvg  = calcMatches(base);
+  const sLow  = calcMatches(lowWin);
+
+  const cards = [
+    { lbl: 'Rendimiento alto (+' + highWin + ' PR)', s: sHigh, cls: '' },
+    { lbl: 'Promedio (+' + base + ' PR)',            s: sAvg,  cls: '' },
+    calib
+      ? { lbl: 'Calibración (20 primeras)', customVal: needed <= 0 ? '0 vic' : Math.max(1, Math.ceil(needed / 75)) + '–' + Math.max(1, Math.ceil(needed / 35)) + ' vic', customSub: 'Boost activo hasta +' + (pc.accelerationMaxWinRp || 150) + ' PR/vic', cls: 'boost' }
+      : { lbl: 'Partidas ajustadas (+' + lowWin + ' PR)', s: sLow, cls: '' }
+  ];
+
+  $('calcScenarios').innerHTML = cards.map(c => {
+    if (c.customVal) {
+      return '<div class="scen-card ' + c.cls + '"><div class="slbl">' + c.lbl + '</div><div class="sval">' + c.customVal + '</div><div class="ssub">' + c.customSub + '</div></div>';
+    }
+    const sub = needed <= 0
+      ? '¡Objetivo cumplido!'
+      : (c.s.totalGames ? '~' + c.s.totalGames + ' partidas al ' + wr + '% WR' : 'Sube tu WR para avanzar');
+    return '<div class="scen-card ' + c.cls + '"><div class="slbl">' + c.lbl + '</div><div class="sval">' + c.s.netWins + ' vic netas</div><div class="ssub">' + sub + '</div></div>';
+  }).join('');
+
+  // Actualizar resaltado en la escalera de rangos
+  document.querySelectorAll('#ladderGrid .rank-card').forEach(card => {
+    card.classList.toggle('current', Number(card.dataset.rankid) === current.rankId);
+  });
+
+  try {
+    localStorage.setItem('ms_ranked_rp', String(rp));
+    localStorage.setItem('ms_ranked_goal', goalVal);
+    localStorage.setItem('ms_ranked_calib', calib ? '1' : '0');
+    localStorage.setItem('ms_ranked_wr', String(wr));
+  } catch (e) {}
+}
+
+function renderRankedLadder() {
+  const ranks = RANKED.ranks || [];
+  const minLb = (RANKED.modeConfig && RANKED.modeConfig.leaderboardMinRp) || 400;
+  const rp = parseInt($('rpInput').value, 10) || 0;
+  const { current } = getRankForRp(rp);
+
+  $('ladderGrid').innerHTML = ranks.map((r, i) => {
+    const next = ranks[i + 1];
+    const rangeTxt = next ? (r.minRp + ' – ' + (next.minRp - 1) + ' PR') : (r.minRp + '+ PR');
+    const extras = [];
+    if (r.lossPercent < 100) extras.push('<b>-' + (100 - r.lossPercent) + '% pérdida</b>');
+    if (r.minRp === minLb) extras.push('<b>Abre Top 100</b>');
+    if (r.rewardIcon) extras.push(REWARD_ICON_LABELS[r.rewardIcon] || r.rewardIcon);
+    if (r.rewardFrame) extras.push(REWARD_FRAME_LABELS[r.rewardFrame] || r.rewardFrame);
+    return (
+      '<div class="rank-card ' + (current && r.rankId === current.rankId ? 'current' : '') + '" data-rankid="' + r.rankId + '">' +
+        '<img src="' + r.icon + '" alt="' + r.nameEs + '">' +
+        '<div>' +
+          '<div class="rn">' + r.nameEs + '</div>' +
+          '<div class="rp">' + rangeTxt + '</div>' +
+          '<div class="rmeta">' + (extras.length ? extras.join(' · ') : 'División intermedia · Pérdida 100%') + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+$('rpInput').addEventListener('input', renderCalculator);
+$('rpGoal').addEventListener('change', renderCalculator);
+$('rpCalib').addEventListener('change', renderCalculator);
+$('rpWr').addEventListener('input', renderCalculator);
+document.querySelectorAll('.rp-qbtn').forEach(b => {
+  b.addEventListener('click', () => {
+    const cur = parseInt($('rpInput').value, 10) || 0;
+    if (b.dataset.set !== undefined) $('rpInput').value = b.dataset.set;
+    else $('rpInput').value = Math.max(0, cur + (parseInt(b.dataset.delta, 10) || 0));
+    renderCalculator();
+  });
+});
+
+/* ---------- Checklist Pre-Cola ---------- */
+function syncChecklistUI() {
+  const inputs = Array.from(document.querySelectorAll('#checkList input[type="checkbox"]'));
+  let doneCount = 0;
+  const saved = {};
+  inputs.forEach(inp => {
+    const ok = inp.checked;
+    if (ok) doneCount++;
+    saved[inp.dataset.ck] = ok;
+    inp.closest('.check-item').classList.toggle('done', ok);
+  });
+  const prog = $('ckProgress');
+  if (doneCount === inputs.length) {
+    prog.innerHTML = '<span class="ready-ok">✓ 4 / 4 — ¡Listo para entrar a Clasificatoria!</span>';
+  } else {
+    prog.textContent = doneCount + ' / ' + inputs.length + ' verificados';
+  }
+  try { localStorage.setItem('ms_ranked_checks', JSON.stringify(saved)); } catch (e) {}
+}
+document.querySelectorAll('#checkList input[type="checkbox"]').forEach(inp => inp.addEventListener('change', syncChecklistUI));
+$('ckReset').addEventListener('click', () => {
+  document.querySelectorAll('#checkList input[type="checkbox"]').forEach(inp => { inp.checked = false; });
+  syncChecklistUI();
+});
+
+/* ============================================================
+   RENDER PRINCIPAL (CASUAL + COMPETITIVA EN VIVO)
+   ============================================================ */
 function render() {
   const ahora = new Date();
+  const nowSec = Math.floor(ahora.getTime() / 1000);
+  set('utc',   els.clockUtc,   fmtHoraSeg(ahora, 'UTC'));
+  set('local', els.clockLocal, fmtHoraSeg(ahora));
+
+  /* --- 1) CÁLCULO CASUAL --- */
   const inicio = inicioFranja(ahora);
   const fin = new Date(inicio.getTime() + SLOT_MS);
   const modo = modoPara(inicio);
@@ -692,15 +1953,12 @@ function render() {
     } else {
       els.iconWrap.style.display = 'none';
     }
-    setFavicon(info.tag, info.color);
     els.card.classList.remove('pulse');
     void els.card.offsetWidth;
     els.card.classList.add('pulse');
   }
 
-  /* Fondo de la tarjeta = mapa actual (con el fondo del modo como respaldo) */
   setFondo((sNow && MAPAS[sNow.mapa] && MAPAS[sNow.mapa].wall) || info.bg);
-
   set('badge',  els.badge,  info.tag);
   set('modeEs', els.modeEs, info.es);
   set('modeEn', els.modeEn, info.en);
@@ -709,7 +1967,6 @@ function render() {
   els.timer.style.color = colorTemporizador(restante);
   set('start',  els.slotStart, fmtHora(inicio));
   set('end',    els.slotEnd,   fmtHora(fin));
-
   els.bar.style.background = info.color;
   els.bar.style.width = pct.toFixed(2) + '%';
 
@@ -729,16 +1986,13 @@ function render() {
     els.chips.hidden = true;
   }
 
-  set('utc',   els.clockUtc,   fmtHoraSeg(ahora, 'UTC'));
-  set('local', els.clockLocal, fmtHoraSeg(ahora));
-
   const ev = REGLAS.find(r => ahora.getTime() >= r.ini && ahora.getTime() < r.fin);
   if (ev) {
     const evInfo = MODES[ev.modo] || MODES.tdm;
     els.evBanner.hidden = false;
     els.evBanner.style.setProperty('--ev', ev.color || evInfo.color);
     set('evText', els.evText, 'Evento: ' + (ev.titulo || evInfo.es) + ' · hasta ' + fmtHora(new Date(ev.fin)));
-    if (modoActual === modo) { els.card.style.setProperty('--accent', ev.color || evInfo.color); }
+    if (modoActual === modo) els.card.style.setProperty('--accent', ev.color || evInfo.color);
   } else {
     els.evBanner.hidden = true;
   }
@@ -748,7 +2002,140 @@ function render() {
     renderSchedule(inicio);
   }
 
-  document.title = info.tag + ' · ' + mmss(restante) + ' — Metalstorm';
+  /* --- 2) CÁLCULO COMPETITIVA / RANKED --- */
+  const ws = rankedWindowStateAt(nowSec);
+  const rs = rankedSlotAt(nowSec);
+  const rNext = rankedSlotAt(rs.endSec);
+  const rInfo = MODES[rs.modoId] || MODES.tdm;
+  const rSig  = MODES[rNext.modoId] || MODES.tdm;
+  const rRemMs = rs.endSec * 1000 - ahora.getTime();
+  const rSlotMs = (rs.endSec - rs.startSec) * 1000;
+  const rPct = Math.min(100, Math.max(0, (ahora.getTime() - rs.startSec * 1000) / rSlotMs * 100));
+
+  // Pill en vivo en el botón de la pestaña Competitiva
+  els.tabRankedMeta.classList.toggle('open', ws.isOpen);
+  els.tabRankedMeta.classList.toggle('closed', !ws.isOpen);
+  set('tabRMeta', els.tabRankedMetaTxt, ws.isOpen ? 'ABIERTA' : 'CERRADA');
+
+  // Caja de estado semanal
+  els.rStatusBox.classList.toggle('is-open', ws.isOpen);
+  els.rStatusBox.classList.toggle('is-closed', !ws.isOpen);
+  if (ws.isOpen) {
+    set('rStLbl', els.rStatusLabel, 'Sesión clasificatoria abierta');
+    set('rStCd',  els.rStatusCountdown, 'Cierra en ' + fmtDuracionLarga(ws.windowEndSec * 1000 - ahora.getTime()));
+    set('rStSub', els.rStatusSub, 'Cierre local: ' + fmtDiaHora(new Date(ws.windowEndSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin));
+  } else {
+    set('rStLbl', els.rStatusLabel, ws.season ? 'Sesión semanal cerrada' : 'Fuera de temporada');
+    set('rStCd',  els.rStatusCountdown, ws.nextOpenSec ? ('Abre en ' + fmtDuracionLarga(ws.nextOpenSec * 1000 - ahora.getTime())) : 'Sin fecha programada');
+    set('rStSub', els.rStatusSub, ws.nextOpenSec ? ('Próxima apertura: ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin)) : 'Pendiente de anuncio oficial');
+  }
+
+  // Caja de Temporada
+  if (ws.season) {
+    const sTot = Math.max(1, ws.season.endTimeMs - ws.season.startTimeMs);
+    const sPct = Math.min(100, Math.max(0, ((ahora.getTime() - ws.season.startTimeMs) / sTot) * 100));
+    set('rSeTitle', els.rSeasonTitle, ws.season.titleEs);
+    set('rSePct',   els.rSeasonPct, Math.floor(sPct) + '%');
+    set('rSeRem',   els.rSeasonRem, 'Termina en ' + fmtDuracionLarga(ws.season.endTimeMs - ahora.getTime()));
+    els.rSeasonBar.style.width = sPct.toFixed(1) + '%';
+    set('rSeNext',  els.rSeasonNext, ws.nextSeason
+      ? (ws.nextSeason.titleEs + ' inicia el ' + fmtFechaCorta(new Date(ws.nextSeason.startTimeMs)))
+      : ('Cierre: ' + fmtFechaCorta(new Date(ws.season.endTimeMs))));
+  } else if (ws.nextSeason) {
+    set('rSeTitle', els.rSeasonTitle, ws.nextSeason.titleEs);
+    set('rSePct',   els.rSeasonPct, 'Pronto');
+    set('rSeRem',   els.rSeasonRem, 'Inicia en ' + fmtDuracionLarga(ws.nextSeason.startTimeMs - ahora.getTime()));
+    els.rSeasonBar.style.width = '0%';
+    set('rSeNext',  els.rSeasonNext, 'Inicio: ' + fmtFechaCorta(new Date(ws.nextSeason.startTimeMs)));
+  }
+
+  // Tarjeta principal Ranked
+  if (rModoActual !== rs.modoId) {
+    rModoActual = rs.modoId;
+    els.rCard.style.setProperty('--accent', rInfo.color);
+    els.rBadge.style.background = rInfo.color;
+    els.rModeIcon.style.background = '#ffbf29';
+    if (rInfo.icon) {
+      ['webkitMaskImage','maskImage'].forEach(prop => { els.rModeIcon.style[prop] = 'url("' + rInfo.icon + '")'; });
+    }
+    set('tacticT', els.tacticTitle, 'Táctica recomendada para ' + rInfo.es + ' (4v4)');
+    set('tacticB', els.tacticBody, rInfo.tactic || rInfo.rankedDesc || rInfo.desc);
+  }
+  const mc = RANKED.modeConfig || {};
+  set('rFmt', els.rFormatPill, (mc.membersPerTeam || 4) + 'v' + (mc.membersPerTeam || 4) + ' · MÁX ' + (mc.maxPartySize || 2) + ' · NV. ' + (mc.requiredPlaneLevel || 20));
+  set('rBadge', els.rBadge, rInfo.tag);
+  set('rModeEs', els.rModeEs, rInfo.es);
+  set('rModeEn', els.rModeEn, 'Clasificatoria · ' + rInfo.en);
+  set('rDesc', els.rModeDesc, rInfo.rankedDesc || rInfo.desc);
+  set('rTimer', els.rTimer, mmss(rRemMs));
+  els.rTimer.style.color = colorTemporizador(rRemMs);
+  els.rBar.style.background = 'linear-gradient(90deg, #e04848, ' + rInfo.color + ', #ffbf29)';
+  els.rBar.style.width = rPct.toFixed(2) + '%';
+  set('rStart', els.rSlotStart, fmtHora(new Date(rs.startSec * 1000)));
+  set('rEnd',   els.rSlotEnd,   fmtHora(new Date(rs.endSec * 1000)));
+
+  if (rSigActual !== rNext.modoId) {
+    rSigActual = rNext.modoId;
+    els.rCard.style.setProperty('--next', rSig.color);
+  }
+  set('rNextM', els.rNextMode, rSig.es);
+  set('rNextT', els.rNextTime, fmtHora(new Date(rs.endSec * 1000)) + ' (' + rSig.en + ')');
+
+  // Pool de 3 mapas elegibles
+  const poolKey = rs.modeKey + '|' + rs.pool.join(',');
+  if (poolKey !== rPoolKeyActual) {
+    rPoolKeyActual = poolKey;
+    els.rPoolGrid.innerHTML = rs.pool.map(m => {
+      const M = MAPAS[m] || {};
+      const wall = M.wall ? 'background-image:url(\'' + M.wall + '\')' : '';
+      return (
+        '<span class="chip" style="' + wall + '">' +
+          '<span class="mapbox-tag">Pool · Día</span>' +
+          '<span class="mapbox-name">' + nombreMapa(m, 'day') + '</span>' +
+          (M.tip ? '<span class="mapbox-tip">' + M.tip + '</span>' : '') +
+        '</span>'
+      );
+    }).join('');
+    set('ckPlaneH', els.ckPlaneHint, 'Modo actual: ' + rInfo.es + ' · Mapas posibles: ' + rs.pool.map(m => nombreMapa(m, 'day')).join(', ') + '.');
+  }
+
+  // Comparador rápido Casual vs Ranked
+  if (modo !== rs.modoId) {
+    els.rCasualDiff.hidden = false;
+    set('rCasTxt', els.rCasualNowTxt, info.es + (sNow ? ' · ' + sNow.nombre : ''));
+  } else {
+    els.rCasualDiff.hidden = true;
+  }
+
+  // Lista de próximas franjas competitivas
+  if (rs.startSec !== ultimoSlotRanked) {
+    ultimoSlotRanked = rs.startSec;
+    renderRankedSchedule(nowSec);
+  }
+
+  // Alerta 5 min antes de cambiar de modo Ranked
+  if (rankedAlertEnabled && rRemMs <= AVISO_MS && rRemMs > AVISO_MS - 30000 && lastAlertedInterval !== rs.intervals) {
+    lastAlertedInterval = rs.intervals;
+    playSoftChime();
+    showToast('Clasificatoria cambia a ' + rSig.es + ' en 5 minutos');
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('Metalstorm Clasificatoria', {
+          body: 'En 5 minutos cambia a ' + rSig.es + ' (' + fmtHora(new Date(rs.endSec * 1000)) + ')',
+          icon: 'assets/ranked-skybreaker.png'
+        });
+      } catch (e) {}
+    }
+  }
+
+  // Título y favicon de la pestaña según vista activa
+  if (activeTab === 'ranked') {
+    setFavicon(rInfo.tag, '#ffbf29', true);
+    document.title = '[R] ' + rInfo.tag + ' · ' + mmss(rRemMs) + ' — Metalstorm';
+  } else {
+    setFavicon(info.tag, info.color, false);
+    document.title = info.tag + ' · ' + mmss(restante) + ' — Metalstorm';
+  }
 }
 
 function renderSchedule(inicioActual) {
@@ -777,12 +2164,98 @@ function renderSchedule(inicioActual) {
   els.schedule.innerHTML = filas.join('');
 }
 
-// precarga de fondos para que el cambio de modo sea instantáneo
-['bg-tdm','bg-as','bg-pt','bg-ctf','bg-vip'].forEach(n => { const i = new Image(); i.src = 'assets/' + n + '.png'; });
-['arctic','canyon','colossus','countdown','seastacks','stoneforest','volcano'].forEach(n => { const i = new Image(); i.src = 'assets/wall-' + n + '.jpg'; });
+function renderRankedSchedule(nowSec) {
+  const curSlot = rankedSlotAt(nowSec);
+  const stepSec = (RANKED.modeConfig && RANKED.modeConfig.rotationIntervalMinutes ? RANKED.modeConfig.rotationIntervalMinutes : 30) * 60;
+  const maxScan = (rFilterMode !== 'all' || rOpenOnly) ? 192 : 12; // hasta 4 días si filtra por abiertas/modo
+  const filas = [];
+  const todayStr = new Date(nowSec * 1000).toDateString();
 
-render();
-setInterval(render, 250);
+  let prevOpen = null;
+  for (let i = 0; i < maxScan && filas.length < 9; i++) {
+    const sSec = curSlot.startSec + i * stepSec;
+    const slot = rankedSlotAt(sSec);
+    const ws = rankedWindowStateAt(sSec);
+    const matchesMode = (rFilterMode === 'all' || slot.modoId === rFilterMode);
+    const matchesOpen = (!rOpenOnly || ws.isOpen);
+    const openedHere = (prevOpen === false && ws.isOpen);
+    const closedHere = (prevOpen === true && !ws.isOpen);
+    prevOpen = ws.isOpen;
+    if (!matchesMode || !matchesOpen) continue;
+
+    const ini = new Date(sSec * 1000);
+    const finf = new Date((sSec + stepSec) * 1000);
+    const info = MODES[slot.modoId] || MODES.tdm;
+    const isNow = (i === 0);
+    const diffDay = ini.toDateString() !== todayStr;
+    const diaPrefix = diffDay ? (ini.toLocaleDateString('es-ES', { weekday:'short' }).replace('.', '').toUpperCase() + ' ') : '';
+    const mapsTxt = slot.pool.map(m => nombreMapa(m, 'day')).join(' · ');
+    const bgMap = MAPAS[slot.pool[i % slot.pool.length]];
+    const bgUrl = (bgMap && bgMap.wall) || 'assets/bg-ranked.png';
+
+    let badgeHtml = '';
+    if (isNow) badgeHtml = '<span class="tag" style="--c:' + (ws.isOpen ? '#ffbf29' : '#94a3b8') + '">' + (ws.isOpen ? 'Ahora' : 'Cerrada') + '</span>';
+    else if (openedHere) badgeHtml = '<span class="r-win-tag edge">Abre aquí</span>';
+    else if (closedHere) badgeHtml = '<span class="r-win-tag closed">Cierra</span>';
+    else badgeHtml = '<span class="r-win-tag ' + (ws.isOpen ? 'open' : 'closed') + '">' + (ws.isOpen ? 'Abierta' : 'Cerrada') + '</span>';
+
+    filas.push(
+      '<li class="' + (isNow ? 'now ' : '') + (ws.isOpen ? '' : 'r-closed-row') + '" title="' + info.en + ' — Pool: ' + mapsTxt + '">' +
+        '<span class="mapbg" style="--mbg:url(' + bgUrl + ')"></span>' +
+        '<span class="t">' + diaPrefix + fmtHora(ini) + '<span class="te"> – ' + fmtHora(finf) + '</span></span>' +
+        (info.icon ? '<span class="ico" style="--c:' + info.color + ';--i:url(' + info.icon + ')"></span>' : '') +
+        '<span class="m">' + info.es + '<small>' + info.en + '</small></span>' +
+        '<span class="mp">' + mapsTxt + '</span>' +
+        badgeHtml +
+      '</li>'
+    );
+  }
+  els.rSchedule.innerHTML = filas.length ? filas.join('') : '<li style="justify-content:center;color:var(--muted)">Sin franjas próximas para el filtro seleccionado.</li>';
+}
+
+/* ============================================================
+   INICIALIZACIÓN Y RESTAURACIÓN DE PREFERENCIAS
+   ============================================================ */
+(function init() {
+  try {
+    const savedRp = localStorage.getItem('ms_ranked_rp');
+    if (savedRp !== null) $('rpInput').value = savedRp;
+    const savedGoal = localStorage.getItem('ms_ranked_goal');
+    if (savedGoal) $('rpGoal').value = savedGoal;
+    if (localStorage.getItem('ms_ranked_calib') === '1') $('rpCalib').checked = true;
+    const savedWr = localStorage.getItem('ms_ranked_wr');
+    if (savedWr) $('rpWr').value = savedWr;
+    if (localStorage.getItem('ms_ranked_alert') === '1') { rankedAlertEnabled = true; updateAlertBtnUI(); }
+
+    const savedChecks = JSON.parse(localStorage.getItem('ms_ranked_checks') || '{}');
+    document.querySelectorAll('#checkList input[type="checkbox"]').forEach(inp => {
+      if (savedChecks[inp.dataset.ck]) inp.checked = true;
+    });
+    const savedTool = localStorage.getItem('ms_ranked_tool');
+    if (savedTool) {
+      const b = document.querySelector('.tool-btn[data-tool="' + savedTool + '"]');
+      if (b) b.click();
+    }
+  } catch (e) {}
+
+  renderRankedLadder();
+  renderCalculator();
+  syncChecklistUI();
+
+  // Precarga de fondos y emblemas
+  ['bg-tdm','bg-as','bg-pt','bg-ctf','bg-vip','bg-ranked'].forEach(n => { const i = new Image(); i.src = 'assets/' + n + '.png'; });
+  ['arctic','canyon','colossus','countdown','seastacks','stoneforest','volcano'].forEach(n => { const i = new Image(); i.src = 'assets/wall-' + n + '.jpg'; });
+
+  const hash = (location.hash || '').toLowerCase();
+  let startTab = 'casual';
+  if (hash === '#competitiva' || hash === '#ranked' || hash === '#clasificatoria') startTab = 'ranked';
+  else if (hash === '#casual') startTab = 'casual';
+  else {
+    try { if (localStorage.getItem('ms_active_tab') === 'ranked') startTab = 'ranked'; } catch (e) {}
+  }
+  setTab(startTab, false);
+  setInterval(render, 250);
+})();
 </script>
 </body>
 </html>
