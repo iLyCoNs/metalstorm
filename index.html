@@ -451,6 +451,7 @@
     background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.10);
     font-size:12px;color:#cbd5e1;
   }
+  .r-casual-diff[hidden]{display:none}
   .r-casual-diff b{color:#9be2ff}
   .r-link-btn{
     appearance:none;border:1px solid rgba(79,195,247,.45);background:rgba(79,195,247,.12);
@@ -620,6 +621,155 @@
   .scen-card.boost{border-color:rgba(255,191,41,.45);background:rgba(255,191,41,.08)}
   .scen-card.boost .sval{color:var(--gold)}
 
+  /* Simulador exacto de 1 partida (MVP, MMR, Balance, Calibración) */
+  .sim-panel{
+    background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10);
+    border-radius:13px;padding:13px;margin-bottom:14px;
+  }
+  .sim-row-lbl{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:8px;
+  }
+  .sim-row-lbl b{color:#e2e8f0;font-family:var(--mono);letter-spacing:.04em}
+  .rank-pills{
+    display:grid;grid-template-columns:repeat(8, 1fr);gap:5px;margin-bottom:12px;
+  }
+  .rank-pill{
+    appearance:none;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:800;
+    padding:7px 4px;border-radius:8px;text-align:center;line-height:1.15;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);color:#94a3b8;
+    transition:all .15s ease;
+  }
+  .rank-pill small{display:block;font-size:8.5px;font-weight:700;opacity:.75;margin-top:2px}
+  .rank-pill:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+  .rank-pill.active{
+    background:rgba(79,195,247,.20);border-color:#4fc3f7;color:#fff;
+    box-shadow:0 0 12px rgba(79,195,247,.22);
+  }
+  .rank-pill.mvp.active{
+    background:linear-gradient(135deg, rgba(255,191,41,.32), rgba(224,72,72,.24));
+    border-color:var(--gold);color:var(--gold);
+    box-shadow:0 0 16px rgba(255,191,41,.28);
+  }
+  .bal-pills{display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:12px}
+  .bal-pill{
+    appearance:none;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;
+    padding:7px 8px;border-radius:8px;text-align:center;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);color:#94a3b8;
+    transition:all .15s ease;
+  }
+  .bal-pill:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+  .bal-pill.active{background:rgba(255,191,41,.18);border-color:var(--gold);color:var(--gold)}
+
+  .sim-outcomes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .sim-card{
+    border-radius:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.03);
+  }
+  .sim-card.win{border-color:rgba(34,197,94,.42);background:linear-gradient(135deg, rgba(34,197,94,.14), rgba(14,22,20,.65))}
+  .sim-card.win.boosted{border-color:rgba(255,191,41,.65);background:linear-gradient(135deg, rgba(255,191,41,.20), rgba(196,38,44,.16))}
+  .sim-card.loss{border-color:rgba(224,72,72,.45);background:linear-gradient(135deg, rgba(224,72,72,.15), rgba(24,12,16,.68))}
+  .sim-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+  .sim-card-lbl{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#cbd5e1}
+  .sim-pill{
+    font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.42);color:#e2e8f0;border:1px solid rgba(255,255,255,.16);
+  }
+  .sim-card.win.boosted .sim-pill{background:rgba(255,191,41,.22);border-color:var(--gold);color:var(--gold)}
+  .sim-card.loss .sim-pill.prot{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.5);color:#86efac}
+  .sim-delta{font-family:var(--mono);font-size:30px;font-weight:900;line-height:1.1;margin:2px 0 4px}
+  .sim-card.win .sim-delta{color:#4ade80}
+  .sim-card.win.boosted .sim-delta{color:var(--gold)}
+  .sim-card.loss .sim-delta{color:#f87171}
+  .sim-explain{font-size:11.5px;color:#cbd5e1;line-height:1.45}
+  .sim-explain b{color:#fff}
+
+  /* Desglose de 3 factores */
+  .sim-factors{
+    background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);
+    border-radius:10px;padding:10px 12px;margin-bottom:12px;
+  }
+  .fac-row{
+    display:grid;grid-template-columns:138px 1fr 56px;align-items:center;gap:10px;
+    font-size:11.5px;color:#cbd5e1;margin:5px 0;
+  }
+  .fac-bar{
+    position:relative;height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;
+  }
+  .fac-bar::before{
+    content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.32);z-index:2;
+  }
+  .fac-fill{position:absolute;top:0;bottom:0;border-radius:99px;transition:all .2s ease}
+  .fac-fill.pos{left:50%;background:linear-gradient(90deg, #22c55e, #ffbf29)}
+  .fac-fill.neg{right:50%;background:linear-gradient(270deg, #ef4444, #f97316)}
+  .fac-val{font-family:var(--mono);font-size:11.5px;font-weight:800;text-align:right}
+  .fac-val.pos{color:#86efac}
+  .fac-val.neg{color:#fca5a5}
+  .fac-val.neu{color:#94a3b8}
+  .fac-foot{
+    margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);
+    display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;color:#94a3b8;
+  }
+  .fac-foot b{color:#fff}
+
+  /* Curva visual de calibración (próximas victorias) */
+  .streak-box{
+    background:linear-gradient(135deg, rgba(255,191,41,.07), rgba(16,18,30,.7));
+    border:1px solid rgba(255,191,41,.28);border-radius:11px;padding:11px 12px;
+  }
+  .streak-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+  .streak-title{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+  .streak-sub{font-size:11px;color:#b8c7d4}
+  .streak-grid{display:grid;grid-template-columns:repeat(8, 1fr);gap:5px;align-items:end}
+  .streak-step{
+    background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.09);
+    border-radius:8px;padding:6px 4px;text-align:center;
+  }
+  .streak-step.boost{border-color:rgba(255,191,41,.42)}
+  .streak-bar-wrap{height:44px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:4px}
+  .streak-bar{
+    width:72%;border-radius:4px 4px 2px 2px;min-height:6px;
+    background:linear-gradient(180deg, #4fc3f7, #2563eb);transition:height .25s ease;
+  }
+  .streak-step.boost .streak-bar{background:linear-gradient(180deg, #ffbf29, #e04848)}
+  .streak-gain{font-family:var(--mono);font-size:11px;font-weight:800;color:#fff}
+  .streak-step.boost .streak-gain{color:var(--gold)}
+  .streak-tot{font-family:var(--mono);font-size:9.5px;color:#94a3b8;margin-top:2px}
+  .streak-tag{font-size:8.5px;font-weight:800;text-transform:uppercase;color:#64748b;margin-top:1px}
+  .streak-step.boost .streak-tag{color:#fcd34d}
+
+  /* Tabla de pérdidas por derrota según liga */
+  .loss-table-wrap{
+    margin-top:12px;border-radius:12px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.10);background:rgba(0,0,0,.28);
+  }
+  .loss-table-title{
+    padding:9px 13px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--gold);background:rgba(255,191,41,.08);border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .loss-table{width:100%;border-collapse:collapse;font-size:12px}
+  .loss-table th{
+    text-align:left;padding:8px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);border-bottom:1px solid rgba(255,255,255,.07);
+  }
+  .loss-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05);color:#dce6f0}
+  .loss-table tr:last-child td{border-bottom:none}
+  .loss-table .mono{font-family:var(--mono);font-weight:800}
+  .loss-table .prot-ok{color:#86efac}
+  .loss-table .prot-mid{color:#fde047}
+  .loss-table .prot-full{color:#fca5a5}
+
+  .calc-divider{
+    display:flex;align-items:center;gap:10px;margin:16px 0 12px;
+    font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  }
+  .calc-divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.09)}
+
   /* Escalera de Rangos */
   .ladder-grid{
     display:grid;
@@ -719,9 +869,12 @@
   .note b{color:var(--text)}
 
   @media (max-width:640px){
-    .r-status-strip, .calc-top, .ladder-grid, .rules-grid{grid-template-columns:1fr}
+    .r-status-strip, .calc-top, .ladder-grid, .rules-grid, .sim-outcomes{grid-template-columns:1fr}
     .pool-grid{grid-template-columns:1fr}
     .toolkit-nav{grid-template-columns:repeat(2, 1fr)}
+    .rank-pills{grid-template-columns:repeat(4, 1fr)}
+    .streak-grid{grid-template-columns:repeat(4, 1fr)}
+    .fac-row{grid-template-columns:112px 1fr 48px;font-size:11px}
     .calc-scenarios{grid-template-columns:1fr}
     .calc-result{grid-template-columns:1fr;text-align:center}
     .calc-emblem{margin:0 auto}
@@ -956,80 +1109,201 @@
     <h2>Herramientas competitivas</h2>
     <section class="toolkit" aria-label="Herramientas competitivas">
       <div class="toolkit-nav" role="tablist">
-        <button type="button" class="tool-btn active" data-tool="calc">Calculadora PR</button>
-        <button type="button" class="tool-btn" data-tool="ladder">Rangos y Premios</button>
-        <button type="button" class="tool-btn" data-tool="checklist">Checklist Pre-Cola</button>
-        <button type="button" class="tool-btn" data-tool="rules">Reglas y Fórmula</button>
+        <button type="button" class="tool-btn active" data-tool="calc">Simulador PC</button>
+        <button type="button" class="tool-btn" data-tool="ladder">Rangos y Derrotas</button>
+        <button type="button" class="tool-btn" data-tool="checklist">Checklist 4v4</button>
+        <button type="button" class="tool-btn" data-tool="rules">Guía y Fórmula</button>
       </div>
 
-      <!-- Tool 1: Calculadora de PR / Ascenso -->
+      <!-- Tool 1: Simulador Exacto de Partida + Planificador de Ascenso PC -->
       <div class="tool-pane" id="tool-calc">
         <p class="tool-intro">
-          Simula tu ascenso usando los parámetros reales del juego (<b id="calcBaseTxt">base 10 PR</b>, rango <b>0.5×–1.5×</b> y protección de derrota por liga). Tus PR se guardan automáticamente en este navegador.
+          Simulador exacto con la fórmula real del cliente (<b id="calcBaseTxt">base 10 PC</b>, multiplicador <b>0.5×–1.5×</b>, aceleración de las primeras <b>20 partidas</b> y protección por liga). Descubre al instante <b>por qué un MVP da +150 PC y otro da +28 PC</b>, y cuánto te quitan al perder.
         </p>
+
         <div class="calc-top">
           <div class="calc-field">
-            <label for="rpInput">Tus PR actuales</label>
+            <label for="rpInput">Tus PC actuales (Puntos de clasificación)</label>
             <div class="rp-input-row">
               <input type="number" id="rpInput" class="calc-input" min="0" max="5000" step="1" value="0">
             </div>
             <div class="rp-quick">
               <button type="button" class="rp-qbtn" data-delta="-10">-10</button>
-              <button type="button" class="rp-qbtn" data-delta="-5">-5</button>
               <button type="button" class="rp-qbtn" data-delta="10">+10</button>
-              <button type="button" class="rp-qbtn" data-delta="15">+15</button>
+              <button type="button" class="rp-qbtn" data-set="0">0</button>
               <button type="button" class="rp-qbtn" data-set="100">100</button>
               <button type="button" class="rp-qbtn" data-set="400">400</button>
+              <button type="button" class="rp-qbtn" data-set="750">750</button>
               <button type="button" class="rp-qbtn" data-set="1000">1000</button>
             </div>
           </div>
 
           <div class="calc-field">
-            <label for="rpGoal">Objetivo de ascenso</label>
-            <select id="rpGoal" class="calc-select">
-              <option value="next">Siguiente división / liga</option>
-              <option value="100">Vanguardia III (100 PR)</option>
-              <option value="400">As III · Mínimo Top 100 (400 PR)</option>
-              <option value="600">As II (600 PR)</option>
-              <option value="800">As I (800 PR)</option>
-              <option value="1000">Rompecielos / Skybreaker (1.000 PR)</option>
+            <label for="rpExpected">Nivel estimado / PC esperado por tu MMR</label>
+            <select id="rpExpected" class="calc-select">
+              <option value="same">Igual a mis PC actuales (MMR estable)</option>
+              <option value="250">Nivel Vanguardia (~250 PC esperados)</option>
+              <option value="500">Nivel As III (~500 PC esperados)</option>
+              <option value="800">Nivel As I (~800 PC esperados)</option>
+              <option value="1040" selected>Nivel Rompecielos (~1.040 PC esperados)</option>
+              <option value="1250">Élite / Top Global (~1.250 PC esperados)</option>
             </select>
-            <div style="font-size:11px;color:var(--muted);margin-top:8px" id="rpGoalHint">—</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px" id="rpExpectedHint">Tu MMR oculto fija tu techo de calibración (75% del PC esperado, máx. 950).</div>
           </div>
         </div>
 
-        <div class="calc-options">
-          <label class="calc-check">
-            <input type="checkbox" id="rpCalib">
-            <span>Estoy en mis primeras 20 partidas (aceleración hasta +150 PR)</span>
-          </label>
-          <span class="wr-wrap">
-            Winrate: <input type="range" id="rpWr" min="45" max="85" step="5" value="60"> <b id="rpWrVal">60%</b>
-          </span>
+        <!-- Simulador interactivo de 1 partida -->
+        <div class="sim-panel">
+          <div class="sim-row-lbl">
+            <span>Tu puesto en el marcador de la partida (entre los 8 pilotos)</span>
+            <b id="simRankLabel">1.º Global (MVP · +0.25)</b>
+          </div>
+          <div class="rank-pills" id="simRankPills">
+            <button type="button" class="rank-pill mvp active" data-srank="1">1.º<small>MVP</small></button>
+            <button type="button" class="rank-pill" data-srank="2">2.º<small>Top</small></button>
+            <button type="button" class="rank-pill" data-srank="3">3.º<small>Alto</small></button>
+            <button type="button" class="rank-pill" data-srank="4">4.º<small>Medio+</small></button>
+            <button type="button" class="rank-pill" data-srank="5">5.º<small>Medio-</small></button>
+            <button type="button" class="rank-pill" data-srank="6">6.º<small>Bajo</small></button>
+            <button type="button" class="rank-pill" data-srank="7">7.º<small>Bajo</small></button>
+            <button type="button" class="rank-pill" data-srank="8">8.º<small>Último</small></button>
+          </div>
+
+          <div class="sim-row-lbl">
+            <span>Balance de equipos según MMR (4 vs 4)</span>
+            <b id="simBalLabel">Parejo (50% prob.)</b>
+          </div>
+          <div class="bal-pills" id="simBalPills">
+            <button type="button" class="bal-pill" data-wc="0.35">Desfavorecidos (35%)</button>
+            <button type="button" class="bal-pill active" data-wc="0.5">Parejo (50%)</button>
+            <button type="button" class="bal-pill" data-wc="0.65">Favoritos (65%)</button>
+          </div>
+
+          <div class="calc-options" style="margin-bottom:12px">
+            <label class="calc-check">
+              <input type="checkbox" id="rpCalib" checked>
+              <span><b>Primeras 20 partidas (Calibración):</b> cierra 50% de la brecha hasta tu techo (máx. +150 PC)</span>
+            </label>
+          </div>
+
+          <!-- Resultado en vivo: Victoria vs Derrota -->
+          <div class="sim-outcomes">
+            <div class="sim-card win" id="simWinCard">
+              <div class="sim-card-head">
+                <span class="sim-card-lbl">Si ganas esta partida</span>
+                <span class="sim-pill" id="simWinPill">NORMAL</span>
+              </div>
+              <div class="sim-delta" id="simWinVal">+15 PC</div>
+              <div class="sim-explain" id="simWinDesc">—</div>
+            </div>
+
+            <div class="sim-card loss" id="simLossCard">
+              <div class="sim-card-head">
+                <span class="sim-card-lbl">Si pierdes esta partida</span>
+                <span class="sim-pill" id="simLossPill">100% PÉRDIDA</span>
+              </div>
+              <div class="sim-delta" id="simLossVal">-10 PC</div>
+              <div class="sim-explain" id="simLossDesc">—</div>
+            </div>
+          </div>
+
+          <!-- Desglose visual de los 3 factores -->
+          <div class="sim-factors">
+            <div class="fac-row">
+              <span>Empuje MMR (35%)</span>
+              <div class="fac-bar"><i class="fac-fill" id="facPullBar"></i></div>
+              <span class="fac-val" id="facPullVal">+0.00</span>
+            </div>
+            <div class="fac-row">
+              <span>Balance 4v4 (25%)</span>
+              <div class="fac-bar"><i class="fac-fill" id="facTeamBar"></i></div>
+              <span class="fac-val" id="facTeamVal">0.00</span>
+            </div>
+            <div class="fac-row">
+              <span>Puesto #1–#8 (25%)</span>
+              <div class="fac-bar"><i class="fac-fill" id="facPerfBar"></i></div>
+              <span class="fac-val" id="facPerfVal">+0.25</span>
+            </div>
+            <div class="fac-foot">
+              <span>Mult. Victoria: <b id="facWinMult">1.25×</b></span>
+              <span>Mult. Derrota: <b id="facLossMult">0.75×</b></span>
+              <span>Rango oficial: <b>0.50× – 1.50×</b></span>
+            </div>
+          </div>
+
+          <!-- Proyección interactiva de las próximas 8 victorias seguidas -->
+          <div class="streak-box" id="simStreakBox">
+            <div class="streak-head">
+              <span class="streak-title">⚡ Proyección de tus próximas 8 victorias seguidas</span>
+              <span class="streak-sub" id="simStreakSub">—</span>
+            </div>
+            <div class="streak-grid" id="simStreakGrid"></div>
+          </div>
         </div>
+
+        <div class="calc-divider">Tu rango actual y planificador de ascenso</div>
 
         <div class="calc-result">
           <img class="calc-emblem" id="calcEmblem" src="assets/ranked-recruit.png" alt="Rango actual">
           <div>
             <div class="calc-rank-title" id="calcRankName">Recluta</div>
-            <div class="calc-rank-sub" id="calcRankSub">0 / 100 PR · Faltan 100 PR para Vanguardia III</div>
+            <div class="calc-rank-sub" id="calcRankSub">0 / 100 PC · Faltan 100 PC para Vanguardia III</div>
             <div class="calc-prog"><i id="calcProgBar" style="width:0%"></i></div>
             <div class="calc-badges" id="calcBadges"></div>
+          </div>
+        </div>
+
+        <div class="calc-top" style="margin-top:12px;margin-bottom:0">
+          <div class="calc-field">
+            <label for="rpGoal">Objetivo de ascenso</label>
+            <select id="rpGoal" class="calc-select">
+              <option value="next">Siguiente división / liga</option>
+              <option value="100">Vanguardia III (100 PC)</option>
+              <option value="400">As III · Mínimo Top 100 (400 PC)</option>
+              <option value="600">As II (600 PC)</option>
+              <option value="800">As I (800 PC)</option>
+              <option value="1000">Rompecielos / Skybreaker (1.000 PC)</option>
+            </select>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px" id="rpGoalHint">—</div>
+          </div>
+          <div class="calc-field" style="display:flex;flex-direction:column;justify-content:center">
+            <label for="rpWr">Tu porcentaje de victorias estimado (Winrate)</label>
+            <span class="wr-wrap" style="margin-top:4px">
+              Winrate: <input type="range" id="rpWr" min="45" max="85" step="5" value="60" style="flex:1"> <b id="rpWrVal" style="color:var(--gold);font-size:15px">60%</b>
+            </span>
+            <div style="font-size:11px;color:var(--muted);margin-top:8px">Calcula cuántas partidas estimadas te faltan combinando tus victorias y derrotas.</div>
           </div>
         </div>
 
         <div class="calc-scenarios" id="calcScenarios"></div>
       </div>
 
-      <!-- Tool 2: Escalera de Rangos y Recompensas -->
+      <!-- Tool 2: Escalera de Rangos, Protección de Derrota y Recompensas -->
       <div class="tool-pane" id="tool-ladder" hidden>
         <p class="tool-intro">
           Los <b>íconos de piloto</b> se desbloquean al alcanzar cada liga por primera vez. Los <b>marcos de piloto</b> se entregan al terminar la temporada según tu <b>rango más alto alcanzado</b> (y tu puesto final en el Top 100) y duran toda la temporada siguiente.
         </p>
         <div class="ladder-grid" id="ladderGrid"></div>
+
+        <div class="loss-table-wrap">
+          <div class="loss-table-title">¿Cuánto pierdes por derrota en cada liga? (base 10 PC × protección × 0.5×–1.5×)</div>
+          <table class="loss-table">
+            <thead>
+              <tr><th>Liga</th><th>Pérdida</th><th>Mejor caso (MMR/puntaje alto)</th><th>Promedio</th><th>Peor caso</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Recluta</b> (0–99 PC)</td><td class="mono prot-ok">50%</td><td class="mono prot-ok">-3 PC</td><td class="mono">-5 PC</td><td class="mono prot-full">-8 PC</td></tr>
+              <tr><td><b>Vanguardia III</b> (100–199 PC)</td><td class="mono prot-mid">75%</td><td class="mono prot-ok">-4 PC</td><td class="mono">-8 PC</td><td class="mono prot-full">-11 PC</td></tr>
+              <tr><td><b>Vanguardia II / I</b> (200–399 PC)</td><td class="mono prot-full">100%</td><td class="mono prot-ok">-5 PC</td><td class="mono">-10 PC</td><td class="mono prot-full">-15 PC</td></tr>
+              <tr><td><b>As III</b> (400–599 PC)</td><td class="mono prot-mid">75%</td><td class="mono prot-ok">-4 PC</td><td class="mono">-8 PC</td><td class="mono prot-full">-11 PC</td></tr>
+              <tr><td><b>As II / I y Rompecielos</b> (600+ PC)</td><td class="mono prot-full">100%</td><td class="mono prot-ok">-5 PC</td><td class="mono">-10 PC</td><td class="mono prot-full">-15 PC</td></tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="top-rewards-strip">
-          <b>Recompensas del Marcador Global (Top 100 · requiere 400+ PR / As III):</b><br>
-          Marcos exclusivos para <b>Top 100</b>, <b>Top 25</b>, <b>3.º</b>, <b>2.º</b> y <b>1.º lugar</b>, más <b>Memento Legendario</b> de vitrina con tu puesto final grabado. En empates decide primero tu <b>PR máximo de temporada</b> y luego quién lo alcanzó antes.
+          <b>Recompensas del Marcador Global (Top 100 · requiere 400+ PC / As III):</b><br>
+          Marcos exclusivos para <b>Top 100</b>, <b>Top 25</b>, <b>3.º</b>, <b>2.º</b> y <b>1.º lugar</b>, más <b>Memento Legendario</b> de vitrina con tu puesto final grabado. En empates decide primero tu <b>PC máximo de temporada</b> y luego quién lo alcanzó antes.
         </div>
       </div>
 
@@ -1042,22 +1316,22 @@
           <label class="check-item" data-ck="lvl20">
             <input type="checkbox" data-ck="lvl20">
             <div>
-              <strong>Aeronave Nivel 20 equipada</strong>
-              <span>Obligatorio en Clasificatoria: todos compiten con habilidades activas/pasivas y modificaciones al máximo.</span>
+              <strong>Aeronave Nivel 20 equipada (tú y tu dúo)</strong>
+              <span>Obligatorio en Clasificatoria: el hangar solo te muestra tus aviones Nv. 20 con habilidades y mods al máximo.</span>
             </div>
           </label>
           <label class="check-item" data-ck="party">
             <input type="checkbox" data-ck="party">
             <div>
-              <strong>Grupo de 1 o 2 pilotos (Solo o Dúo)</strong>
-              <span>El límite máximo en Clasificatoria es de 2 jugadores por grupo; escuadras de 3+ bloquean la cola.</span>
+              <strong>Sala de 1 o 2 pilotos (Solo o Dúo) para partidas 4v4</strong>
+              <span>Aunque el combate es 4v4 sin bots, en la sala previa solo caben 1 o 2 miembros; el emparejador completa los equipos juntando solos y dúos del mismo MMR.</span>
             </div>
           </label>
           <label class="check-item" data-ck="net">
             <input type="checkbox" data-ck="net">
             <div>
               <strong>Conexión estable y tiempo libre para partida completa</strong>
-              <span>Salir antes de tiempo o no reconectar activa bloqueo temporal progresivo de cola competitiva.</span>
+              <span>Desconectarte anula el boost de calibración en esa partida y activa bloqueo temporal progresivo de cola competitiva.</span>
             </div>
           </label>
           <label class="check-item" data-ck="plane">
@@ -1078,31 +1352,39 @@
         </div>
       </div>
 
-      <!-- Tool 4: Reglas Oficiales y Fórmula de PR -->
+      <!-- Tool 4: Guía Completa y Fórmula Oficial de PC -->
       <div class="tool-pane" id="tool-rules" hidden>
         <div class="rules-grid">
           <div class="rule-box">
-            <h3>Formato 4v4 sin bots</h3>
-            <p>Partidas exclusivamente entre <b>jugadores reales</b> (4 por equipo) con emparejamiento por habilidad. Solo permite cola en <b>solitario o en dúo</b> y exige un avión de <b>nivel 20</b>.</p>
+            <h3>¿Por qué dice máx. 2 si se juega 4v4?</h3>
+            <p>Cada partida en el aire es <b>4 vs 4 solo con jugadores reales (sin bots)</b>, pero la sala previa tiene tope de <b>2 miembros (Solo o Dúo)</b>. El emparejador arma cada equipo combinando <b>2+2</b>, <b>2+1+1</b> o <b>4 solos</b> para evitar que escuadrones completos de 4 en voz aplasten a jugadores solos y mantener colas rápidas.</p>
           </div>
           <div class="rule-box">
-            <h3>Rotación propia de 90 min</h3>
-            <p>Cada 30 minutos alterna en orden fijo <b>CME → SA → OP</b>. Por eso 2 de cada 3 horas juega un modo diferente al casual. El mapa se sortea por partida entre <b>3 mapas de día</b>.</p>
+            <h3>¿Por qué un MVP da +150 PC y otro +28 PC?</h3>
+            <p>Durante tus <b>primeras 20 partidas</b> rige la <b>Aceleración de Calibración</b>: tu MMR oculto fija un techo igual al <b>75% de tus PC esperados</b> (máx. <b>950 PC</b>). Cada victoria cierra el <b>50% de la distancia restante</b> (tope <b>+150 PC</b>). Mientras el boost supera la ganancia normal, <b>el MVP no cambia el número</b>; al acercarte al techo baja a la mitad por victoria (ej. <b>+150 → +91 → +45 → +28 → normal</b>).</p>
           </div>
           <div class="rule-box">
-            <h3>Cómo se calculan los PR</h3>
-            <p>Parte de una base de <b id="ruleBaseRp">10 PR</b> multiplicada entre <b>0.5× y 1.5×</b> según distancia a tu PR esperado por MMR (<b>35%</b>), balance de equipos (<b>25%</b>) y tu puntaje en partida (<b>25%</b>). En las primeras <b>20 partidas</b> puede acelerarse hasta <b>+150 PR</b>.</p>
+            <h3>Fórmula normal (+5 a +15 PC) y peso del MVP</h3>
+            <p>Al alcanzar tu techo (o desde la partida 21), ganas <b id="ruleBaseRp">10 PC</b> base × multiplicador (<b>0.5×–1.5×</b>) según 3 pesos: <b>Empuje MMR (35%)</b>, <b>Balance de equipos (25%)</b> y tu <b>puesto global entre los 8 pilotos (25%)</b>. Quedar <b>1.º (MVP)</b> suma <b>+0.25</b> y quedar <b>8.º</b> resta <b>-0.25</b>: hasta <b>+5 PC de diferencia</b> en una misma victoria.</p>
           </div>
           <div class="rule-box">
-            <h3>Protección y temporadas</h3>
-            <p>En <b>Recluta</b> solo pierdes <b>50%</b> de PR al perder; en <b>Vanguardia III</b> y <b>As III</b> pierdes <b>75%</b>. Al terminar la temporada tu rango se reinicia, pero conservas íconos, mementos y el marco ganado para la siguiente temporada.</p>
+            <h3>Cuánto te quitan al perder y empates</h3>
+            <p>Al perder, el multiplicador se invierte (<b>1 − suma</b>, acotado a <b>0.5×–1.5×</b>) y se multiplica por la protección de tu liga: <b>Recluta 50% (-3 a -8 PC)</b>, <b>Vanguardia III y As III 75% (-4 a -11 PC)</b> y el resto <b>100% (-5 a -15 PC)</b>. Si pierdes pero haces buen puntaje o tu MMR es alto, la caída se frena hasta <b>-5 PC</b>. Empate = <b>0 PC</b>; nunca bajas de 0.</p>
+          </div>
+          <div class="rule-box">
+            <h3>Modos cada 30 min y Pool de 3 mapas</h3>
+            <p>Clasificatoria tiene ciclo propio de <b>90 min</b>: rota cada 30 min en orden fijo <b>CME → SA → OP</b> (2 de cada 3 horas es distinto a Casual). En cada partida sortea <b>al azar</b> 1 de 3 mapas <b>solo de día</b>: <b>Cañón carmesí</b>, <b>Tormenta desatada</b> y <b>Rumbo al hielo</b> (en OP entra <b>Bosque de Piedra</b> por Tormenta desatada).</p>
+          </div>
+          <div class="rule-box">
+            <h3>Requisitos, abandonos y temporadas</h3>
+            <p>Exige avión <b>Nivel 20</b> (tú y tu dúo). Desconectarte quita el boost de esa partida y activa <b>bloqueos temporales progresivos</b> (reincidir puede suspender Clasificatoria). Al fin de temporada el rango se reinicia, pero conservas íconos, mementos y el <b>marco de tu rango más alto</b> durante toda la temporada siguiente.</p>
           </div>
         </div>
       </div>
     </section>
 
     <div class="note">
-      <b>Sincronización automática:</b> los horarios de ventana semanal, temporadas, rangos, fórmula de PR y pools de mapas se leen desde <b>ranked.json</b> (generado directamente desde los configs del juego con <b>tools/actualizar-rotacion.py</b>).
+      <b>Sincronización automática:</b> los horarios de ventana semanal, temporadas, rangos, fórmula de PC y pools de mapas se leen desde <b>ranked.json</b> (generado directamente desde los configs del juego con <b>tools/actualizar-rotacion.py</b>).
     </div>
   </div>
 
@@ -1192,7 +1474,6 @@ const MODO_IDS = {
 let RANKED = {
   referenceUnixSeconds: 1483315200,
   secondsPerWeek: 604800,
-  launchTimeMs: 1797624000000,
   modeConfig: {
     playlistModeKeys: ['deathmatch', 'control-points', 'priority-target'],
     rotationIntervalMinutes: 30,
@@ -1202,7 +1483,7 @@ let RANKED = {
     leaderboardTopCount: 100,
     leaderboardMinRp: 400,
     seasonEndGraceMinutes: 60,
-    weeklyWindows: [{ startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 }]
+    weeklyWindows: [{ startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 }]
   },
   mapPools: {
     deathmatch: ['Canyon', 'Seastacks', 'Arctic'],
@@ -1227,7 +1508,9 @@ let RANKED = {
   pointsConfig: {
     baseRp: 10, multiplierMin: 0.5, multiplierMax: 1.5,
     pullWeight: 0.35, teamWeight: 0.25, performanceWeight: 0.25,
-    pullWindowRp: 150, accelerationMatchCount: 20, accelerationMaxWinRp: 150, accelerationMaxTargetRp: 950
+    pullWindowRp: 150, accelerationMatchCount: 20,
+    accelerationTargetFraction: 0.75, accelerationGapShare: 0.5,
+    accelerationMaxWinRp: 150, accelerationMaxTargetRp: 950
   }
 };
 
@@ -1396,7 +1679,7 @@ function rankedWindowStateAt(unixSec) {
   const ref = RANKED.referenceUnixSeconds || 1483315200;
   const secWeek = RANKED.secondsPerWeek || 604800;
   const windows = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows) || [];
-  const defaultWin = windows[0] || { startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 };
+  const defaultWin = windows[0] || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
   const launchSec = RANKED.launchTimeMs ? Math.floor(RANKED.launchTimeMs / 1000) : 0;
   const { active: season, next: nextSeason } = rankedSeasonAt(unixSec * 1000);
 
@@ -1703,7 +1986,7 @@ $('btnRankedAlert').addEventListener('click', () => {
 });
 
 $('btnRankedIcs').addEventListener('click', () => {
-  const w = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows && RANKED.modeConfig.weeklyWindows[0]) || { startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 };
+  const w = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows && RANKED.modeConfig.weeklyWindows[0]) || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
   const byDay = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][w.startDayOfWeekUtc - 1] || 'TH';
   const nowSec = Math.floor(Date.now() / 1000);
   const launchSec = RANKED.launchTimeMs ? Math.floor(RANKED.launchTimeMs / 1000) : 0;
@@ -1796,8 +2079,11 @@ $('btnRankedCopy').addEventListener('click', () => {
 });
 
 /* ============================================================
-   CALCULADORA DE PR + ESCALERA DE RANGOS + CHECKLIST
+   SIMULADOR EXACTO DE PC (RankedPointsCalculation) + ESCALERA
    ============================================================ */
+let simScoreRank = 1;
+let simWinChance = 0.5;
+
 function getRankForRp(rp) {
   const ranks = RANKED.ranks || [];
   let current = ranks[0];
@@ -1811,28 +2097,186 @@ function getRankForRp(rp) {
   return { current, nextRank };
 }
 
+function computeRankedMatch(opts) {
+  const pc = RANKED.pointsConfig || {};
+  const baseRp = pc.baseRp || 10;
+  const multMin = pc.multiplierMin ?? 0.5;
+  const multMax = pc.multiplierMax ?? 1.5;
+  const pullW = pc.pullWeight ?? 0.35;
+  const teamW = pc.teamWeight ?? 0.25;
+  const perfW = pc.performanceWeight ?? 0.25;
+  const pullWin = pc.pullWindowRp || 150;
+  const accFrac = pc.accelerationTargetFraction ?? 0.75;
+  const accMaxTarget = pc.accelerationMaxTargetRp || 950;
+  const accGap = pc.accelerationGapShare ?? 0.5;
+  const accMaxWin = pc.accelerationMaxWinRp || 150;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const rp = opts.rp;
+  const expectedRp = opts.expectedRp;
+  const lossPercent = opts.lossPercent;
+  const scoreRank = opts.scoreRank || 1;
+  const scoredCount = opts.scoredPlayerCount || 8;
+  const winChance = opts.ownTeamWinChance ?? 0.5;
+  const isCalib = !!opts.isCalibration;
+
+  const pull = clamp((expectedRp - rp) / pullWin, -1, 1);
+  const team = 1 - 2 * winChance;
+  const performance = scoredCount >= 2 ? (1 - (2 * (scoreRank - 1)) / (scoredCount - 1)) : 0;
+
+  const pullContrib = pullW * pull;
+  const teamContrib = teamW * team;
+  const perfContrib = perfW * performance;
+  const sum = pullContrib + teamContrib + perfContrib;
+
+  const winMult = clamp(1 + sum, multMin, multMax);
+  const normalWin = baseRp * winMult;
+  const calibTarget = Math.min(accFrac * expectedRp, accMaxTarget);
+  let paid = normalWin;
+  let isBoosted = false;
+  let boostVal = 0;
+  if (isCalib) {
+    boostVal = Math.min(accGap * (calibTarget - rp), accMaxWin);
+    if (boostVal > normalWin) {
+      paid = boostVal;
+      isBoosted = true;
+    }
+  }
+  const winDelta = Math.round(paid);
+
+  const lossMult = clamp(1 - sum, multMin, multMax);
+  const lossRaw = Math.round(baseRp * (lossPercent / 100) * lossMult);
+  const lossDelta = -Math.min(lossRaw, Math.max(0, rp));
+
+  return {
+    baseRp, pull, team, performance,
+    pullContrib, teamContrib, perfContrib, sum,
+    winMult, normalWin: Math.round(normalWin), winDelta, isBoosted,
+    calibTarget: Math.round(calibTarget), boostVal: Math.round(boostVal),
+    lossMult, lossRaw, lossDelta
+  };
+}
+
+function setFactorMeter(barId, valId, contrib, maxAbs) {
+  const bar = $(barId), val = $(valId);
+  if (!bar || !val) return;
+  const pct = Math.min(50, (Math.abs(contrib) / maxAbs) * 50);
+  bar.className = 'fac-fill ' + (contrib >= 0 ? 'pos' : 'neg');
+  bar.style.width = pct.toFixed(1) + '%';
+  val.textContent = (contrib > 0.004 ? '+' : '') + contrib.toFixed(2);
+  val.className = 'fac-val ' + (contrib > 0.004 ? 'pos' : (contrib < -0.004 ? 'neg' : 'neu'));
+}
+
 function renderCalculator() {
   const rpEl = $('rpInput');
   const rp = Math.max(0, Math.min(9999, parseInt(rpEl.value, 10) || 0));
+  const expSel = $('rpExpected').value;
+  const expectedRp = expSel === 'same' ? rp : (parseInt(expSel, 10) || 1040);
   const calib = $('rpCalib').checked;
   const wr = parseInt($('rpWr').value, 10) || 60;
   $('rpWrVal').textContent = wr + '%';
 
-  const pc = RANKED.pointsConfig || { baseRp: 10, multiplierMin: 0.5, multiplierMax: 1.5, accelerationMaxWinRp: 150 };
+  const pc = RANKED.pointsConfig || { baseRp: 10, multiplierMin: 0.5, multiplierMax: 1.5, accelerationMaxWinRp: 150, accelerationTargetFraction: 0.75, accelerationGapShare: 0.5, accelerationMaxTargetRp: 950 };
   const base = pc.baseRp || 10;
-  const highWin = Math.round(base * (pc.multiplierMax || 1.5));
-  const lowWin = Math.max(1, Math.round(base * 0.7));
-  $('calcBaseTxt').textContent = 'base ' + base + ' PR';
-  $('ruleBaseRp').textContent = base + ' PR';
+  $('calcBaseTxt').textContent = 'base ' + base + ' PC';
+  $('ruleBaseRp').textContent = base + ' PC';
 
   const { current, nextRank } = getRankForRp(rp);
+  const sim = computeRankedMatch({
+    rp, expectedRp, lossPercent: current.lossPercent,
+    scoreRank: simScoreRank, scoredPlayerCount: 8,
+    ownTeamWinChance: simWinChance, isCalibration: calib
+  });
+
+  // Etiquetas dinámicas de controles
+  const rankNames = ['1.º Global (MVP)', '2.º Global', '3.º Global', '4.º Global', '5.º Global', '6.º Global', '7.º Global', '8.º Global'];
+  $('simRankLabel').textContent = (rankNames[simScoreRank - 1] || (simScoreRank + '.º')) + ' · ' + (sim.perfContrib >= 0 ? '+' : '') + sim.perfContrib.toFixed(2);
+  const balTxt = simWinChance < 0.45 ? 'Desfavorecidos (35% · +0.08)' : (simWinChance > 0.55 ? 'Favoritos (65% · -0.08)' : 'Parejo (50% · 0.00)');
+  $('simBalLabel').textContent = balTxt;
+  $('rpExpectedHint').textContent = expSel === 'same'
+    ? 'MMR igualado a tus PC actuales (sin empuje extra · techo de calibración desactivado).'
+    : ('PC esperados: ' + expectedRp + ' PC · Techo de calibración (75%): ' + sim.calibTarget + ' PC.');
+
+  // Tarjeta Victoria
+  const winCard = $('simWinCard');
+  winCard.classList.toggle('boosted', sim.isBoosted);
+  $('simWinVal').textContent = '+' + sim.winDelta + ' PC';
+  if (sim.isBoosted) {
+    $('simWinPill').textContent = '⚡ BOOST CALIBRACIÓN';
+    const gap = Math.max(0, sim.calibTarget - rp);
+    $('simWinDesc').innerHTML =
+      'Cierra el <b>50%</b> de tu brecha (<b>' + gap + ' PC</b> hasta techo <b>' + sim.calibTarget + ' PC</b>), tope +' + (pc.accelerationMaxWinRp || 150) + ' PC. ' +
+      '<b>Mientras hay boost, ser MVP no cambia este número</b> (normal sería +' + sim.normalWin + ' PC).';
+  } else {
+    $('simWinPill').textContent = 'NORMAL ' + sim.winMult.toFixed(2) + '×';
+    $('simWinDesc').innerHTML =
+      'Base <b>' + base + ' PC × ' + sim.winMult.toFixed(2) + '×</b>. ' +
+      (simScoreRank === 1
+        ? 'Tu <b>MVP (#1 de 8)</b> aporta el máximo de desempeño (<b>+0.25</b>).'
+        : (calib ? 'Ya alcanzaste tu techo de calibración (' + sim.calibTarget + ' PC): rige la fórmula normal.' : 'Subir al puesto #1 (MVP) puede darte hasta <b>+5 PC</b> extra.'));
+  }
+
+  // Tarjeta Derrota
+  $('simLossVal').textContent = '-' + sim.lossRaw + ' PC';
+  const lossPill = $('simLossPill');
+  lossPill.classList.toggle('prot', current.lossPercent < 100);
+  lossPill.textContent = current.lossPercent < 100
+    ? ('PROTECCIÓN ' + current.lossPercent + '%')
+    : 'PÉRDIDA 100%';
+  $('simLossDesc').innerHTML =
+    '<b>' + base + ' PC × ' + current.lossPercent + '% × ' + sim.lossMult.toFixed(2) + '×</b> (' + current.nameEs + '). ' +
+    (rp < sim.lossRaw
+      ? '<b>Nunca bajas de 0 PC</b> (real: ' + sim.lossDelta + ' PC).'
+      : (sim.sum > 0.08
+        ? 'Tu MMR/puntaje amortigua la caída (mult. reducido a <b>' + sim.lossMult.toFixed(2) + '×</b>).'
+        : 'En derrota no existe boost; mejorar tu puesto en el marcador reduce la pérdida.'));
+
+  // Barras de los 3 factores
+  setFactorMeter('facPullBar', 'facPullVal', sim.pullContrib, 0.35);
+  setFactorMeter('facTeamBar', 'facTeamVal', sim.teamContrib, 0.25);
+  setFactorMeter('facPerfBar', 'facPerfVal', sim.perfContrib, 0.25);
+  $('facWinMult').textContent = sim.winMult.toFixed(2) + '×';
+  $('facLossMult').textContent = sim.lossMult.toFixed(2) + '×';
+
+  // Curva visual de las próximas 8 victorias seguidas
+  const streakSteps = [];
+  let simRp = rp;
+  for (let i = 1; i <= 8; i++) {
+    const rk = getRankForRp(simRp).current;
+    const step = computeRankedMatch({
+      rp: simRp, expectedRp, lossPercent: rk.lossPercent,
+      scoreRank: simScoreRank, scoredPlayerCount: 8,
+      ownTeamWinChance: simWinChance, isCalibration: calib
+    });
+    simRp += step.winDelta;
+    streakSteps.push({ idx: i, gain: step.winDelta, after: simRp, boosted: step.isBoosted });
+  }
+  const maxGain = Math.max(15, ...streakSteps.map(s => s.gain));
+  $('simStreakSub').textContent = calib
+    ? (sim.calibTarget > rp
+      ? ('Techo boost: ' + sim.calibTarget + ' PC · cada victoria recorta la brecha a la mitad hasta pasar a normal')
+      : ('Ya superaste tu techo de boost (' + sim.calibTarget + ' PC) · ahora sumas en modo normal'))
+    : 'Calibración desactivada · ritmo normal (5–15 PC/victoria)';
+  $('simStreakGrid').innerHTML = streakSteps.map(s => {
+    const hPct = Math.max(14, Math.round((s.gain / maxGain) * 100));
+    return (
+      '<div class="streak-step ' + (s.boosted ? 'boost' : '') + '" title="Victoria #' + s.idx + ': +' + s.gain + ' PC (quedas en ' + s.after + ' PC)">' +
+        '<div class="streak-bar-wrap"><div class="streak-bar" style="height:' + hPct + '%"></div></div>' +
+        '<div class="streak-gain">+' + s.gain + '</div>' +
+        '<div class="streak-tot">' + s.after + ' PC</div>' +
+        '<div class="streak-tag">' + (s.boosted ? 'Boost' : 'Normal') + '</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  // Rango actual + objetivo de ascenso
   const goalVal = $('rpGoal').value;
   let targetRp = nextRank ? nextRank.minRp : rp;
   let targetLabel = nextRank ? nextRank.nameEs : 'Rango máximo alcanzado';
   if (goalVal !== 'next') {
     targetRp = parseInt(goalVal, 10) || 400;
     const found = (RANKED.ranks || []).find(r => r.minRp === targetRp);
-    targetLabel = found ? found.nameEs : (targetRp + ' PR');
+    targetLabel = found ? found.nameEs : (targetRp + ' PC');
   }
 
   $('calcEmblem').src = current.icon;
@@ -1843,31 +2287,29 @@ function renderCalculator() {
     const span = Math.max(1, nextRank.minRp - current.minRp);
     const pct = Math.min(100, Math.max(0, ((rp - current.minRp) / span) * 100));
     $('calcProgBar').style.width = pct.toFixed(1) + '%';
-    $('calcRankSub').textContent = rp + ' / ' + nextRank.minRp + ' PR · Faltan ' + (nextRank.minRp - rp) + ' PR para ' + nextRank.nameEs;
+    $('calcRankSub').textContent = rp + ' / ' + nextRank.minRp + ' PC · Faltan ' + (nextRank.minRp - rp) + ' PC para ' + nextRank.nameEs;
   } else {
     $('calcProgBar').style.width = '100%';
-    $('calcRankSub').textContent = rp + ' PR · En la cima de Clasificatoria (Top 100 abierto)';
+    $('calcRankSub').textContent = rp + ' PC · En la cima de Clasificatoria (Top 100 abierto)';
   }
 
   $('rpGoalHint').textContent = needed > 0
-    ? 'Meta: ' + targetLabel + ' (' + targetRp + ' PR) · Te faltan ' + needed + ' PR'
+    ? 'Meta: ' + targetLabel + ' (' + targetRp + ' PC) · Te faltan ' + needed + ' PC'
     : '✓ Ya superaste el objetivo seleccionado (' + targetLabel + ')';
 
   // Badges de estado
   const minLb = (RANKED.modeConfig && RANKED.modeConfig.leaderboardMinRp) || 400;
-  const lossRp = Math.round(base * (current.lossPercent / 100));
   const badges = [];
   if (current.lossPercent < 100) {
-    badges.push('<span class="calc-badge prot">Protección: pierdes ' + current.lossPercent + '% (~-' + lossRp + ' PR)</span>');
+    badges.push('<span class="calc-badge prot">Protección: pierdes ' + current.lossPercent + '% (hoy -' + sim.lossRaw + ' PC)</span>');
   } else {
-    badges.push('<span class="calc-badge">Derrota completa: 100% (~-' + lossRp + ' PR)</span>');
+    badges.push('<span class="calc-badge">Derrota completa: 100% (hoy -' + sim.lossRaw + ' PC)</span>');
   }
   if (rp >= minLb) {
     badges.push('<span class="calc-badge top100">✓ Elegible para Top 100 Global</span>');
   } else {
-    badges.push('<span class="calc-badge">Faltan ' + (minLb - rp) + ' PR para Top 100 (As III)</span>');
+    badges.push('<span class="calc-badge">Faltan ' + (minLb - rp) + ' PC para Top 100 (As III)</span>');
   }
-  // Marco más alto garantizado
   let frame = null;
   for (const r of (RANKED.ranks || [])) {
     if (rp >= r.minRp && r.rewardFrame) frame = r.rewardFrame;
@@ -1875,34 +2317,68 @@ function renderCalculator() {
   if (frame) badges.push('<span class="calc-badge top100">Premio asegurado: ' + (REWARD_FRAME_LABELS[frame] || frame) + '</span>');
   $('calcBadges').innerHTML = badges.join('');
 
-  // Escenarios de victorias netas y partidas totales según winrate
+  // Escenarios realistas de ascenso hasta targetRp
   const pWin = wr / 100, pLoss = 1 - pWin;
-  function calcMatches(avgWin) {
-    if (needed <= 0) return { netWins: 0, totalGames: 0 };
-    const netWins = Math.ceil(needed / avgWin);
-    const expectedDelta = pWin * avgWin - pLoss * lossRp;
-    const totalGames = expectedDelta > 0.2 ? Math.ceil(needed / expectedDelta) : null;
-    return { netWins, totalGames };
+  function simulateGoal(scoreRankScenario, useCalib) {
+    if (needed <= 0) return { netWins: 0, totalGames: 0, boostedWins: 0 };
+    // Contar victorias seguidas necesarias (simulando exactamente el boost si aplica)
+    let cur = rp, wins = 0, boostedWins = 0;
+    while (cur < targetRp && wins < 500) {
+      const rk = getRankForRp(cur).current;
+      const st = computeRankedMatch({
+        rp: cur, expectedRp, lossPercent: rk.lossPercent,
+        scoreRank: scoreRankScenario, scoredPlayerCount: 8,
+        ownTeamWinChance: simWinChance, isCalibration: useCalib && wins < 20
+      });
+      cur += Math.max(1, st.winDelta);
+      wins++;
+      if (st.isBoosted) boostedWins++;
+    }
+    // Estimar partidas totales con winrate usando ganancia/pérdida media de la fase restante
+    const sample = computeRankedMatch({
+      rp, expectedRp, lossPercent: current.lossPercent,
+      scoreRank: scoreRankScenario, scoredPlayerCount: 8,
+      ownTeamWinChance: simWinChance, isCalibration: false
+    });
+    const ev = pWin * sample.normalWin - pLoss * sample.lossRaw;
+    let totalGames = null;
+    if (useCalib && boostedWins > 0) {
+      // Las victorias boosteadas suben rápido; el resto al ritmo del winrate
+      let afterBoostRp = rp;
+      for (let k = 0; k < boostedWins; k++) {
+        const rk = getRankForRp(afterBoostRp).current;
+        afterBoostRp += computeRankedMatch({
+          rp: afterBoostRp, expectedRp, lossPercent: rk.lossPercent,
+          scoreRank: scoreRankScenario, scoredPlayerCount: 8,
+          ownTeamWinChance: simWinChance, isCalibration: true
+        }).winDelta;
+      }
+      const boostGames = Math.ceil(boostedWins / Math.max(0.35, pWin));
+      const remAfterBoost = Math.max(0, targetRp - afterBoostRp);
+      if (remAfterBoost <= 0) totalGames = boostGames;
+      else if (ev > 0.2) totalGames = boostGames + Math.ceil(remAfterBoost / ev);
+    } else if (ev > 0.2) {
+      totalGames = Math.ceil(needed / ev);
+    }
+    return { netWins: wins, totalGames, boostedWins, normalGain: sample.normalWin };
   }
-  const sHigh = calcMatches(highWin);
-  const sAvg  = calcMatches(base);
-  const sLow  = calcMatches(lowWin);
+
+  const sMvp  = simulateGoal(1, false);
+  const sMid  = simulateGoal(4, false);
+  const sCur  = simulateGoal(simScoreRank, calib);
 
   const cards = [
-    { lbl: 'Rendimiento alto (+' + highWin + ' PR)', s: sHigh, cls: '' },
-    { lbl: 'Promedio (+' + base + ' PR)',            s: sAvg,  cls: '' },
-    calib
-      ? { lbl: 'Calibración (20 primeras)', customVal: needed <= 0 ? '0 vic' : Math.max(1, Math.ceil(needed / 75)) + '–' + Math.max(1, Math.ceil(needed / 35)) + ' vic', customSub: 'Boost activo hasta +' + (pc.accelerationMaxWinRp || 150) + ' PR/vic', cls: 'boost' }
-      : { lbl: 'Partidas ajustadas (+' + lowWin + ' PR)', s: sLow, cls: '' }
+    { lbl: 'Jugando MVP #1 (+' + sMvp.normalGain + ' PC)', s: sMvp, cls: '' },
+    { lbl: 'Puesto medio #4 (+' + sMid.normalGain + ' PC)', s: sMid, cls: '' },
+    calib && sCur.boostedWins > 0
+      ? { lbl: 'Con tu calibración activa', s: sCur, cls: 'boost', customSub: sCur.boostedWins + ' vic con boost' + (sCur.totalGames ? (' · ~' + sCur.totalGames + ' part. al ' + wr + '% WR') : '') }
+      : { lbl: 'Tu escenario actual (+' + sim.winDelta + ' PC)', s: sCur, cls: '' }
   ];
 
   $('calcScenarios').innerHTML = cards.map(c => {
-    if (c.customVal) {
-      return '<div class="scen-card ' + c.cls + '"><div class="slbl">' + c.lbl + '</div><div class="sval">' + c.customVal + '</div><div class="ssub">' + c.customSub + '</div></div>';
-    }
     const sub = needed <= 0
       ? '¡Objetivo cumplido!'
-      : (c.s.totalGames ? '~' + c.s.totalGames + ' partidas al ' + wr + '% WR' : 'Sube tu WR para avanzar');
+      : (c.customSub || (c.s.totalGames ? ('~' + c.s.totalGames + ' partidas al ' + wr + '% WR') : 'Sube tu WR para avanzar'));
     return '<div class="scen-card ' + c.cls + '"><div class="slbl">' + c.lbl + '</div><div class="sval">' + c.s.netWins + ' vic netas</div><div class="ssub">' + sub + '</div></div>';
   }).join('');
 
@@ -1913,6 +2389,9 @@ function renderCalculator() {
 
   try {
     localStorage.setItem('ms_ranked_rp', String(rp));
+    localStorage.setItem('ms_ranked_exp', expSel);
+    localStorage.setItem('ms_ranked_srank', String(simScoreRank));
+    localStorage.setItem('ms_ranked_wc', String(simWinChance));
     localStorage.setItem('ms_ranked_goal', goalVal);
     localStorage.setItem('ms_ranked_calib', calib ? '1' : '0');
     localStorage.setItem('ms_ranked_wr', String(wr));
@@ -1927,9 +2406,9 @@ function renderRankedLadder() {
 
   $('ladderGrid').innerHTML = ranks.map((r, i) => {
     const next = ranks[i + 1];
-    const rangeTxt = next ? (r.minRp + ' – ' + (next.minRp - 1) + ' PR') : (r.minRp + '+ PR');
+    const rangeTxt = next ? (r.minRp + ' – ' + (next.minRp - 1) + ' PC') : (r.minRp + '+ PC');
     const extras = [];
-    if (r.lossPercent < 100) extras.push('<b>-' + (100 - r.lossPercent) + '% pérdida</b>');
+    if (r.lossPercent < 100) extras.push('<b>Pierdes solo ' + r.lossPercent + '%</b>');
     if (r.minRp === minLb) extras.push('<b>Abre Top 100</b>');
     if (r.rewardIcon) extras.push(REWARD_ICON_LABELS[r.rewardIcon] || r.rewardIcon);
     if (r.rewardFrame) extras.push(REWARD_FRAME_LABELS[r.rewardFrame] || r.rewardFrame);
@@ -1939,7 +2418,7 @@ function renderRankedLadder() {
         '<div>' +
           '<div class="rn">' + r.nameEs + '</div>' +
           '<div class="rp">' + rangeTxt + '</div>' +
-          '<div class="rmeta">' + (extras.length ? extras.join(' · ') : 'División intermedia · Pérdida 100%') + '</div>' +
+          '<div class="rmeta">' + (extras.length ? extras.join(' · ') : 'División intermedia · Pérdida 100% (-5 a -15 PC)') + '</div>' +
         '</div>' +
       '</div>'
     );
@@ -1947,6 +2426,7 @@ function renderRankedLadder() {
 }
 
 $('rpInput').addEventListener('input', renderCalculator);
+$('rpExpected').addEventListener('change', renderCalculator);
 $('rpGoal').addEventListener('change', renderCalculator);
 $('rpCalib').addEventListener('change', renderCalculator);
 $('rpWr').addEventListener('input', renderCalculator);
@@ -1955,6 +2435,20 @@ document.querySelectorAll('.rp-qbtn').forEach(b => {
     const cur = parseInt($('rpInput').value, 10) || 0;
     if (b.dataset.set !== undefined) $('rpInput').value = b.dataset.set;
     else $('rpInput').value = Math.max(0, cur + (parseInt(b.dataset.delta, 10) || 0));
+    renderCalculator();
+  });
+});
+document.querySelectorAll('#simRankPills .rank-pill').forEach(b => {
+  b.addEventListener('click', () => {
+    simScoreRank = parseInt(b.dataset.srank, 10) || 1;
+    document.querySelectorAll('#simRankPills .rank-pill').forEach(x => x.classList.toggle('active', x === b));
+    renderCalculator();
+  });
+});
+document.querySelectorAll('#simBalPills .bal-pill').forEach(b => {
+  b.addEventListener('click', () => {
+    simWinChance = parseFloat(b.dataset.wc) || 0.5;
+    document.querySelectorAll('#simBalPills .bal-pill').forEach(x => x.classList.toggle('active', x === b));
     renderCalculator();
   });
 });
@@ -2287,9 +2781,22 @@ function renderRankedSchedule(nowSec) {
   try {
     const savedRp = localStorage.getItem('ms_ranked_rp');
     if (savedRp !== null) $('rpInput').value = savedRp;
+    const savedExp = localStorage.getItem('ms_ranked_exp');
+    if (savedExp) $('rpExpected').value = savedExp;
+    const savedSR = parseInt(localStorage.getItem('ms_ranked_srank') || '1', 10);
+    if (savedSR >= 1 && savedSR <= 8) {
+      simScoreRank = savedSR;
+      document.querySelectorAll('#simRankPills .rank-pill').forEach(x => x.classList.toggle('active', parseInt(x.dataset.srank, 10) === simScoreRank));
+    }
+    const savedWC = parseFloat(localStorage.getItem('ms_ranked_wc') || '0.5');
+    if (!isNaN(savedWC)) {
+      simWinChance = savedWC;
+      document.querySelectorAll('#simBalPills .bal-pill').forEach(x => x.classList.toggle('active', Math.abs(parseFloat(x.dataset.wc) - simWinChance) < 0.01));
+    }
     const savedGoal = localStorage.getItem('ms_ranked_goal');
     if (savedGoal) $('rpGoal').value = savedGoal;
-    if (localStorage.getItem('ms_ranked_calib') === '1') $('rpCalib').checked = true;
+    const savedCalib = localStorage.getItem('ms_ranked_calib');
+    if (savedCalib !== null) $('rpCalib').checked = (savedCalib === '1');
     const savedWr = localStorage.getItem('ms_ranked_wr');
     if (savedWr) $('rpWr').value = savedWr;
     if (localStorage.getItem('ms_ranked_alert') === '1') { rankedAlertEnabled = true; updateAlertBtnUI(); }

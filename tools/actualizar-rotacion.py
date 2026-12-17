@@ -318,11 +318,6 @@ RANK_ICON_MAP = {
 
 DIV_NUMERAL = {3: "III", 2: "II", 1: "I"}
 
-# Estreno oficial de Temporada 0 (Flight Log 12.14.26): Viernes 18 dic 2026 12:00 PM PST = 20:00 UTC (17:00 Chile)
-OFFICIAL_LAUNCH_TIME_MS = 1797624000000
-# Horario semanal oficial: Jueves 12:00 PM PST -> Lunes 12:00 PM PST (20:00 UTC = minuto 1200, 96h)
-OFFICIAL_WEEKLY_START_MINUTE_UTC = 1200
-
 
 def normalizar_mapa_id(map_config_id: str) -> str:
     if map_config_id.endswith("MapConfig"):
@@ -354,7 +349,6 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
         print("AVISO: No se encontraron configs de Ranked en %s (se omite ranked.json)." % fuente)
         return
 
-    now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
     weekly_windows = [
         {
             "startDayOfWeekUtc": int(w["startDayOfWeekUtc"]),
@@ -363,11 +357,6 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
         }
         for w in (mode_raw.get("weeklyWindows") or [])
     ]
-    fuente_extra = ""
-    if now_ms < OFFICIAL_LAUNCH_TIME_MS and weekly_windows:
-        if weekly_windows[0]["startMinuteOfDay"] == 720:
-            weekly_windows[0]["startMinuteOfDay"] = OFFICIAL_WEEKLY_START_MINUTE_UTC
-            fuente_extra = " + horario oficial Flight Log 12.14.26 (12:00 PM PST / 20:00 UTC)"
 
     mode_config = {
         "playlistModeKeys": list(mode_raw.get("playlistModeKeys") or ["deathmatch", "control-points", "priority-target"]),
@@ -468,24 +457,25 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
         )
 
     points_config = {
-        "baseRp": int(points_raw.get("baseRp", 14)),
+        "baseRp": int(points_raw.get("baseRp", 10)),
         "multiplierMin": float(points_raw.get("multiplierMin", 0.5)),
         "multiplierMax": float(points_raw.get("multiplierMax", 1.5)),
-        "pullWeight": float(points_raw.get("pullWeight", 0.25)),
+        "pullWeight": float(points_raw.get("pullWeight", 0.35)),
         "teamWeight": float(points_raw.get("teamWeight", 0.25)),
         "performanceWeight": float(points_raw.get("performanceWeight", 0.25)),
-        "pullWindowRp": int(points_raw.get("pullWindowRp", 300)),
+        "pullWindowRp": int(points_raw.get("pullWindowRp", 150)),
         "accelerationMatchCount": int(points_raw.get("accelerationMatchCount", 20)),
+        "accelerationTargetFraction": float(points_raw.get("accelerationTargetFraction", 0.75)),
+        "accelerationGapShare": float(points_raw.get("accelerationGapShare", 0.5)),
         "accelerationMaxWinRp": int(points_raw.get("accelerationMaxWinRp", 150)),
         "accelerationMaxTargetRp": int(points_raw.get("accelerationMaxTargetRp", 950)),
     }
 
     data = {
         "generado": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (%s)%s" % (fuente, fuente_extra),
+        "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (%s)" % fuente,
         "referenceUnixSeconds": 1483315200,
         "secondsPerWeek": 604800,
-        "launchTimeMs": OFFICIAL_LAUNCH_TIME_MS,
         "modeConfig": mode_config,
         "mapPools": map_pools,
         "seasonMapPoolOverrides": season_overrides,
