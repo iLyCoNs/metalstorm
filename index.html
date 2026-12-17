@@ -870,7 +870,7 @@
           <span class="r-status-dot"></span>
           <span id="rStatusLabel">Comprobando ventana…</span>
         </div>
-        <div class="r-status-countdown" id="rStatusCountdown">--:--:--</div>
+        <div class="r-status-countdown" id="rStatusCountdown">--h --m --s</div>
         <div class="r-status-sub" id="rStatusSub">Horario semanal en tu zona horaria…</div>
       </div>
 
@@ -1192,6 +1192,7 @@ const MODO_IDS = {
 let RANKED = {
   referenceUnixSeconds: 1483315200,
   secondsPerWeek: 604800,
+  launchTimeMs: 1797624000000,
   modeConfig: {
     playlistModeKeys: ['deathmatch', 'control-points', 'priority-target'],
     rotationIntervalMinutes: 30,
@@ -1201,7 +1202,7 @@ let RANKED = {
     leaderboardTopCount: 100,
     leaderboardMinRp: 400,
     seasonEndGraceMinutes: 60,
-    weeklyWindows: [{ startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 }]
+    weeklyWindows: [{ startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 }]
   },
   mapPools: {
     deathmatch: ['Canyon', 'Seastacks', 'Arctic'],
@@ -1310,8 +1311,13 @@ const pad = n => String(n).padStart(2, '0');
 const fmtHora = d => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
 const fmtHoraSeg = (d, tz) => d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit', ...(tz ? { timeZone: tz } : {}) });
 const fmtDiaHora = d => {
-  const dia = d.toLocaleDateString('es-ES', { weekday:'short' }).replace('.', '');
+  const dia = d.toLocaleDateString('es-ES', { weekday:'short' }).replace(/\./g, '');
   return dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + fmtHora(d);
+};
+const fmtFechaHora = d => {
+  const wd = d.toLocaleDateString('es-ES', { weekday:'short' }).replace(/\./g, '');
+  const dm = d.toLocaleDateString('es-ES', { day:'numeric', month:'short' }).replace(/\./g, '');
+  return wd.charAt(0).toUpperCase() + wd.slice(1) + ' ' + dm + ', ' + fmtHora(d);
 };
 const fmtFechaCorta = d => d.toLocaleDateString('es-ES', { day:'numeric', month:'short' });
 
@@ -1326,7 +1332,8 @@ function fmtDuracionLarga(ms) {
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
   if (d > 0) return d + 'd ' + pad(h) + 'h ' + pad(m) + 'm';
-  return pad(h) + ':' + pad(m) + ':' + pad(s);
+  if (h > 0) return h + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+  return m + 'm ' + pad(s) + 's';
 }
 
 const AVISO_MS = 5 * 60 * 1000;
@@ -1389,11 +1396,28 @@ function rankedWindowStateAt(unixSec) {
   const ref = RANKED.referenceUnixSeconds || 1483315200;
   const secWeek = RANKED.secondsPerWeek || 604800;
   const windows = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows) || [];
+  const defaultWin = windows[0] || { startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 };
+  const launchSec = RANKED.launchTimeMs ? Math.floor(RANKED.launchTimeMs / 1000) : 0;
+  const { active: season, next: nextSeason } = rankedSeasonAt(unixSec * 1000);
+
+  // Antes del estreno oficial de Temporada 0 (viernes 18 dic 2026 12:00 PM PST / 20:00 UTC)
+  if (launchSec && unixSec < launchSec) {
+    return {
+      isOpen: false,
+      isPreLaunch: true,
+      windowEndSec: 0,
+      nextOpenSec: launchSec,
+      activeWin: defaultWin,
+      season,
+      nextSeason
+    };
+  }
+
   const secIntoWeek = ((unixSec - ref) % secWeek + secWeek) % secWeek;
   let isOpen = false;
   let windowEndSec = 0;
   let nextOpenSec = 0;
-  let activeWin = windows[0] || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
+  let activeWin = defaultWin;
 
   for (const w of windows) {
     const winStartSec = ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
@@ -1409,7 +1433,6 @@ function rankedWindowStateAt(unixSec) {
     }
   }
   // Comprobar también que exista temporada activa
-  const { active: season, next: nextSeason } = rankedSeasonAt(unixSec * 1000);
   if (!season) {
     isOpen = false;
     if (nextSeason) {
@@ -1421,7 +1444,7 @@ function rankedWindowStateAt(unixSec) {
   } else if (isOpen && windowEndSec * 1000 > season.endTimeMs) {
     windowEndSec = Math.floor(season.endTimeMs / 1000);
   }
-  return { isOpen, windowEndSec, nextOpenSec, activeWin, season, nextSeason };
+  return { isOpen, isPreLaunch: false, windowEndSec, nextOpenSec, activeWin, season, nextSeason };
 }
 
 function rankedWindowStateRaw(unixSec) {
@@ -1463,14 +1486,21 @@ function rankedSlotAt(unixSec) {
   return { intervals, idx, modeKey, modoId, startSec, endSec, pool };
 }
 
-function describeWeeklyWindowLocal(w) {
+function describeWeeklyRangeLocal(w, nowSec) {
   if (!w) return '';
   const ref = RANKED.referenceUnixSeconds || 1483315200;
-  const startSec = ref + ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
+  const secWeek = RANKED.secondsPerWeek || 604800;
+  const baseSec = nowSec ? (ref + Math.floor((nowSec - ref) / secWeek) * secWeek) : ref;
+  const startSec = baseSec + ((w.startDayOfWeekUtc - 1) * 24 * 60 + w.startMinuteOfDay) * 60;
   const endSec = startSec + w.durationMinutes * 60;
   const dIni = new Date(startSec * 1000);
   const dFin = new Date(endSec * 1000);
-  return 'Sesión semanal: ' + fmtDiaHora(dIni) + ' → ' + fmtDiaHora(dFin) + ' (' + Math.round(w.durationMinutes / 60) + 'h)';
+  return fmtDiaHora(dIni) + ' → ' + fmtDiaHora(dFin) + ' (' + Math.round(w.durationMinutes / 60) + 'h)';
+}
+
+function describeWeeklyWindowLocal(w, nowSec) {
+  if (!w) return '';
+  return 'Sesión semanal: ' + describeWeeklyRangeLocal(w, nowSec);
 }
 
 /* ============================================================
@@ -1673,22 +1703,45 @@ $('btnRankedAlert').addEventListener('click', () => {
 });
 
 $('btnRankedIcs').addEventListener('click', () => {
-  const w = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows && RANKED.modeConfig.weeklyWindows[0]) || { startDayOfWeekUtc: 4, startMinuteOfDay: 720, durationMinutes: 5760 };
+  const w = (RANKED.modeConfig && RANKED.modeConfig.weeklyWindows && RANKED.modeConfig.weeklyWindows[0]) || { startDayOfWeekUtc: 4, startMinuteOfDay: 1200, durationMinutes: 5760 };
   const byDay = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'][w.startDayOfWeekUtc - 1] || 'TH';
   const nowSec = Math.floor(Date.now() / 1000);
-  const st = rankedWindowStateRaw(nowSec);
-  const startSec = st.isOpen ? (st.windowEndSec - w.durationMinutes * 60) : st.nextOpenSec;
-  const endSec = startSec + w.durationMinutes * 60;
+  const launchSec = RANKED.launchTimeMs ? Math.floor(RANKED.launchTimeMs / 1000) : 0;
   const toIcsUtc = sec => new Date(sec * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Metalstorm Rotacion//Clasificatoria//ES',
+  const events = [];
+
+  let weeklyStartSec;
+  if (launchSec && nowSec < launchSec) {
+    const launchRaw = rankedWindowStateRaw(launchSec);
+    const launchEndSec = launchRaw.isOpen ? launchRaw.windowEndSec : (launchSec + w.durationMinutes * 60);
+    events.push(
+      'BEGIN:VEVENT',
+      'UID:metalstorm-ranked-launch-s0@metal-rotation',
+      'DTSTAMP:' + toIcsUtc(nowSec),
+      'DTSTART:' + toIcsUtc(launchSec),
+      'DTEND:' + toIcsUtc(launchEndSec),
+      'SUMMARY:Metalstorm — Estreno Clasificatoria (Temporada 0)',
+      'DESCRIPTION:Fin de semana de lanzamiento de Clasificatoria 4v4. Requiere aeronave Nivel 20. Solo o Dúo.',
+      'BEGIN:VALARM',
+      'TRIGGER:-PT15M',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:Metalstorm Clasificatoria abre en 15 minutos',
+      'END:VALARM',
+      'END:VEVENT'
+    );
+    const afterLaunch = rankedWindowStateRaw(launchEndSec);
+    weeklyStartSec = afterLaunch.isOpen ? (afterLaunch.windowEndSec - w.durationMinutes * 60) : afterLaunch.nextOpenSec;
+  } else {
+    const st = rankedWindowStateRaw(nowSec);
+    weeklyStartSec = st.isOpen ? (st.windowEndSec - w.durationMinutes * 60) : st.nextOpenSec;
+  }
+
+  events.push(
     'BEGIN:VEVENT',
     'UID:metalstorm-ranked-weekly@metal-rotation',
     'DTSTAMP:' + toIcsUtc(nowSec),
-    'DTSTART:' + toIcsUtc(startSec),
-    'DTEND:' + toIcsUtc(endSec),
+    'DTSTART:' + toIcsUtc(weeklyStartSec),
+    'DTEND:' + toIcsUtc(weeklyStartSec + w.durationMinutes * 60),
     'RRULE:FREQ=WEEKLY;BYDAY=' + byDay,
     'SUMMARY:Metalstorm — Sesión Clasificatoria (Ranked 4v4)',
     'DESCRIPTION:Ventana semanal de Clasificatoria abierta (' + Math.round(w.durationMinutes / 60) + ' horas). Requiere aeronave Nivel 20. Solo o Dúo.',
@@ -1697,7 +1750,14 @@ $('btnRankedIcs').addEventListener('click', () => {
     'ACTION:DISPLAY',
     'DESCRIPTION:Metalstorm Clasificatoria abre en 15 minutos',
     'END:VALARM',
-    'END:VEVENT',
+    'END:VEVENT'
+  );
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Metalstorm Rotacion//Clasificatoria//ES',
+    ...events,
     'END:VCALENDAR'
   ].join('\r\n');
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
@@ -1706,7 +1766,7 @@ $('btnRankedIcs').addEventListener('click', () => {
   a.download = 'metalstorm-clasificatoria.ics';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  showToast('Calendario .ics descargado (evento semanal con aviso -15m)');
+  showToast('Calendario .ics descargado (estreno y sesiones semanales con aviso -15m)');
 });
 
 $('btnRankedCopy').addEventListener('click', () => {
@@ -1719,7 +1779,9 @@ $('btnRankedCopy').addEventListener('click', () => {
   const mapsTxt = rs.pool.map(m => nombreMapa(m, 'day')).join(' · ');
   const estado = ws.isOpen
     ? 'ABIERTA (cierra en ' + fmtDuracionLarga((ws.windowEndSec - nowSec) * 1000) + ')'
-    : 'CERRADA (abre ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ')';
+    : (ws.isPreLaunch
+      ? 'ESTRENO OFICIAL (' + fmtFechaHora(new Date(ws.nextOpenSec * 1000)) + ', abre en ' + fmtDuracionLarga((ws.nextOpenSec - nowSec) * 1000) + ')'
+      : 'CERRADA (abre ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ')');
   const txt =
     'Metalstorm Clasificatoria (4v4 · Nv.20)\n' +
     'Estado: ' + estado + '\n' +
@@ -2023,11 +2085,15 @@ function render() {
   if (ws.isOpen) {
     set('rStLbl', els.rStatusLabel, 'Sesión clasificatoria abierta');
     set('rStCd',  els.rStatusCountdown, 'Cierra en ' + fmtDuracionLarga(ws.windowEndSec * 1000 - ahora.getTime()));
-    set('rStSub', els.rStatusSub, 'Cierre local: ' + fmtDiaHora(new Date(ws.windowEndSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin));
+    set('rStSub', els.rStatusSub, 'Cierre local: ' + fmtDiaHora(new Date(ws.windowEndSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin, nowSec));
+  } else if (ws.isPreLaunch) {
+    set('rStLbl', els.rStatusLabel, 'Estreno Temporada 0 · Aún cerrada');
+    set('rStCd',  els.rStatusCountdown, 'Abre en ' + fmtDuracionLarga(ws.nextOpenSec * 1000 - ahora.getTime()));
+    set('rStSub', els.rStatusSub, 'Estreno oficial: ' + fmtFechaHora(new Date(ws.nextOpenSec * 1000)) + ' · Luego: ' + describeWeeklyRangeLocal(ws.activeWin, nowSec));
   } else {
     set('rStLbl', els.rStatusLabel, ws.season ? 'Sesión semanal cerrada' : 'Fuera de temporada');
     set('rStCd',  els.rStatusCountdown, ws.nextOpenSec ? ('Abre en ' + fmtDuracionLarga(ws.nextOpenSec * 1000 - ahora.getTime())) : 'Sin fecha programada');
-    set('rStSub', els.rStatusSub, ws.nextOpenSec ? ('Próxima apertura: ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin)) : 'Pendiente de anuncio oficial');
+    set('rStSub', els.rStatusSub, ws.nextOpenSec ? ('Próxima apertura: ' + fmtDiaHora(new Date(ws.nextOpenSec * 1000)) + ' · ' + describeWeeklyWindowLocal(ws.activeWin, nowSec)) : 'Pendiente de anuncio oficial');
   }
 
   // Caja de Temporada
@@ -2193,9 +2259,10 @@ function renderRankedSchedule(nowSec) {
     const bgMap = MAPAS[slot.pool[i % slot.pool.length]];
     const bgUrl = (bgMap && bgMap.wall) || 'assets/bg-ranked.png';
 
+    const launchSec = RANKED.launchTimeMs ? Math.floor(RANKED.launchTimeMs / 1000) : 0;
     let badgeHtml = '';
     if (isNow) badgeHtml = '<span class="tag" style="--c:' + (ws.isOpen ? '#ffbf29' : '#94a3b8') + '">' + (ws.isOpen ? 'Ahora' : 'Cerrada') + '</span>';
-    else if (openedHere) badgeHtml = '<span class="r-win-tag edge">Abre aquí</span>';
+    else if (openedHere) badgeHtml = '<span class="r-win-tag edge">' + (launchSec && sSec === launchSec ? 'Estreno' : 'Abre aquí') + '</span>';
     else if (closedHere) badgeHtml = '<span class="r-win-tag closed">Cierra</span>';
     else badgeHtml = '<span class="r-win-tag ' + (ws.isOpen ? 'open' : 'closed') + '">' + (ws.isOpen ? 'Abierta' : 'Cerrada') + '</span>';
 

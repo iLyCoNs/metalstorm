@@ -318,6 +318,11 @@ RANK_ICON_MAP = {
 
 DIV_NUMERAL = {3: "III", 2: "II", 1: "I"}
 
+# Estreno oficial de Temporada 0 (Flight Log 12.14.26): Viernes 18 dic 2026 12:00 PM PST = 20:00 UTC (17:00 Chile)
+OFFICIAL_LAUNCH_TIME_MS = 1797624000000
+# Horario semanal oficial: Jueves 12:00 PM PST -> Lunes 12:00 PM PST (20:00 UTC = minuto 1200, 96h)
+OFFICIAL_WEEKLY_START_MINUTE_UTC = 1200
+
 
 def normalizar_mapa_id(map_config_id: str) -> str:
     if map_config_id.endswith("MapConfig"):
@@ -349,6 +354,21 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
         print("AVISO: No se encontraron configs de Ranked en %s (se omite ranked.json)." % fuente)
         return
 
+    now_ms = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
+    weekly_windows = [
+        {
+            "startDayOfWeekUtc": int(w["startDayOfWeekUtc"]),
+            "startMinuteOfDay": int(w["startMinuteOfDay"]),
+            "durationMinutes": int(w["durationMinutes"]),
+        }
+        for w in (mode_raw.get("weeklyWindows") or [])
+    ]
+    fuente_extra = ""
+    if now_ms < OFFICIAL_LAUNCH_TIME_MS and weekly_windows:
+        if weekly_windows[0]["startMinuteOfDay"] == 720:
+            weekly_windows[0]["startMinuteOfDay"] = OFFICIAL_WEEKLY_START_MINUTE_UTC
+            fuente_extra = " + horario oficial Flight Log 12.14.26 (12:00 PM PST / 20:00 UTC)"
+
     mode_config = {
         "playlistModeKeys": list(mode_raw.get("playlistModeKeys") or ["deathmatch", "control-points", "priority-target"]),
         "rotationIntervalMinutes": int(mode_raw.get("rotationIntervalMinutes", 30)),
@@ -360,14 +380,7 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
         "leaderboardTopCount": int(mode_raw.get("leaderboardTopCount", 100)),
         "leaderboardMinRp": int(mode_raw.get("leaderboardMinRp", 400)),
         "seasonEndGraceMinutes": int(mode_raw.get("seasonEndGraceMinutes", 60)),
-        "weeklyWindows": [
-            {
-                "startDayOfWeekUtc": int(w["startDayOfWeekUtc"]),
-                "startMinuteOfDay": int(w["startMinuteOfDay"]),
-                "durationMinutes": int(w["durationMinutes"]),
-            }
-            for w in (mode_raw.get("weeklyWindows") or [])
-        ],
+        "weeklyWindows": weekly_windows,
     }
 
     pools_node = pools_cfg.get("ranked-map-pools") or {}
@@ -469,9 +482,10 @@ def generar_ranked(download_dir, fuente: str, files: dict, salidas: list) -> Non
 
     data = {
         "generado": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (%s)" % fuente,
+        "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (%s)%s" % (fuente, fuente_extra),
         "referenceUnixSeconds": 1483315200,
         "secondsPerWeek": 604800,
+        "launchTimeMs": OFFICIAL_LAUNCH_TIME_MS,
         "modeConfig": mode_config,
         "mapPools": map_pools,
         "seasonMapPoolOverrides": season_overrides,

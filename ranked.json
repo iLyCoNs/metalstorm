@@ -1,8 +1,9 @@
 {
- "generado": "2026-12-17T05:06:07Z",
- "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (content-download)",
+ "generado": "2026-12-17T06:00:00Z",
+ "fuente": "config.config + ranked-map-pools.config + ranked-seasons.config (content-download) + horario oficial Flight Log 12.14.26 (12:00 PM PST / 20:00 UTC)",
  "referenceUnixSeconds": 1483315200,
  "secondsPerWeek": 604800,
+ "launchTimeMs": 1797624000000,
  "modeConfig": {
   "playlistModeKeys": [
    "deathmatch",
@@ -21,7 +22,7 @@
   "weeklyWindows": [
    {
     "startDayOfWeekUtc": 4,
-    "startMinuteOfDay": 720,
+    "startMinuteOfDay": 1200,
     "durationMinutes": 5760
    }
   ]
