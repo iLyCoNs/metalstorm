@@ -807,17 +807,206 @@ EXPERT_META = {
 }
 
 # ----------------------------------------------------------------------------
-# 5) Motor inteligente de builds NVL 5-8 (0=Arriba, 1=Abajo) + Mods por Modo y Estilo
+# 5) Motor Top-1 Pro de builds NVL 5-8 + Equipamiento + Fundamentación por Mapa
 # ----------------------------------------------------------------------------
-def compute_build(jet, mode, style="optimo"):
-    """
-    Devuelve:
-      tracks: { trackType: { choices: [n5, n6, n7, n8], reason: str } }
-      mods: [primaryModSlug, secondaryModSlug]
-      altMod: altModSlug
-      summary: str (resumen táctico del enfoque)
-    """
+# Overrides específicos Top-1 para aviones clave (donde su activa/pasiva o perfil
+# dicta una sinergia exacta de equipamiento o rama).
+PRO_JET_MOD_SYNERGY = {
+    "mirage-2000": {
+        "disruptive-flares": "Sinergia Top 1 con tu pasiva Bengalas de pistolero: sueltas bengala en el choque frontal (recortando -60 % el cañón rival), rematas con el GIAT-30 y recuperas la bengala al instante.",
+        "daredevil-agility": "A <150 m de muros o pilares (Cañón Carmesí / Bosque de Piedra), +20 % de giro sumado a tu Ala Delta (39°/s) te permite ganar la espalda tras cualquier cruce frontal.",
+        "corner-speed-range-buff": "En mapas abiertos (Rumbo al Hielo / Tormenta) o SA, evita que el Ala Delta pierda velocidad en giros sostenidos y te mantiene ágil sin depender de terreno cercano.",
+        "finishing-cannon": "+30 % daño bajo 30 % HP asegura bajas en una ráfaga corta de <0,6 s para disparar Bengalas de pistolero antes de que el rival gire.",
+    },
+    "f22": {
+        "disruptive-flares": "Junto a Recarga de bengalas y Enmascaramiento IR, te vuelve prácticamente intocable en choques frontales, reversiones traseras y cuando eres el Objetivo.",
+        "daredevil-agility": "Convierte sus 39°/s + sigilo en un monstruo de dogfight a baja cota: nadie te sigue el radio de giro alrededor de pilares ni puede sacarte de sus 6 en punto.",
+        "thrust-booster": "En SA lleva al F-22 por encima de 1.700 km/h con <50 % combustible para capturar A/B/C antes que cualquier caza rival y escapar de encerronas.",
+        "corner-speed-range-buff": "En mapas abiertos (Rumbo al Hielo / Tormenta) conserva velocidad máxima al virar, ideal para encadenar duelos sin perder energía.",
+    },
+    "su57": {
+        "disruptive-flares": "Complementa tu DIRCM (anti-IR) anulando cañones (-60 %) en frente a frente y bloqueando refijación radar al salir de un dogfight.",
+        "daredevil-agility": "Sobre sus 39,4°/s base, +20 % giro junto al terreno te deja clavar la nariz con tu cañón de precisión (y Refrigeración de armas) tras el primer cruce.",
+        "corner-speed-range-buff": "Ideal en mapas abiertos para sostener giros a velocidad óptima mientras presionas con 4 AR + 4 IR.",
+        "thrust-booster": "En SA te da velocidad de rotación supersónica con sigilo para robar puntos y desaparecer.",
+    },
+    "rafale": {
+        "disruptive-flares": "Combinado con Pulso ARC, dejas ciego al rival en choques frontales y rompes cualquier intento de fijación trasera mientras giras.",
+        "daredevil-agility": "Es la pieza clave del Rafale en Ranked: con 39,5°/s Ala Delta + +20 % giro pegado a pilares, ganas 9 de cada 10 dogfights en Bosque de Piedra y Cañón Carmesí.",
+        "corner-speed-range-buff": "Contrarresta la pérdida de velocidad del Ala Delta en giros largos; imprescindible en SA o mapas abiertos donde no siempre vuelas pegado a rocas.",
+    },
+    "typhoon-v2": {
+        "disruptive-flares": "Corta el frente a frente rival (-60 % retícula) y protege tu salida mientras tu Reabastecimiento rápido te mantiene siempre al 100 % de empuje.",
+        "daredevil-agility": "Con 39,5°/s Ala Delta y combustible ilimitado por tu activa, +20 % giro cerca del suelo te permite dominar cualquier pelea cerrada.",
+        "corner-speed-range-buff": "Te mantiene en velocidad de viraje óptima sin sangrar energía; letal en SA para rotar rápido y pelear sin frenar.",
+    },
+    "mig19": {
+        "disruptive-flares": "Vital con 100 HP base: te permite entrar de frente con cañón + misil haz sin recibir ráfagas rivales (-60 % alcance) y escapar vivo tras la baja.",
+        "daredevil-agility": "Indispensable en el MiG-19: en Cañón Carmesí y Bosque de Piedra, +20 % giro + 60 m/s² de aceleración lo vuelven el rey absoluto del cuerpo a cuerpo.",
+        "finishing-cannon": "Alternativa ultra-agresiva para borrar enemigos en milisegundos aprovechando Refrigeración de armas.",
+    },
+    "jas39": {
+        "disruptive-flares": "Con Disfraz + Bengalas disruptivas encadenas ventanas de inmunidad donde el rival no puede fijarte ni acertarte en el cruce frontal (clave con 95 HP).",
+        "daredevil-agility": "Multiplica el giro #1 del juego (41°/s → ~49°/s cerca de terreno) para girar dentro del radio de cualquier caza y activar Puñalada por la espalda.",
+        "corner-speed-range-buff": "En SA y mapas abiertos mantiene tu energía intacta en giros largos para rotar A-B-C sin quedarte lento.",
+    },
+    "f16-v2": {
+        "disruptive-flares": "Sinergia directa con Recarga de bengalas y Ruptura ágil: ganas cada choque frontal y rompes persecuciones traseras a voluntad pese a tus 100 HP.",
+        "daredevil-agility": "Sobre 39,9°/s base, +20 % giro cerca de muros y suelo te da dominio total en dogfight cerrado y defensa de puntos.",
+        "corner-speed-range-buff": "Mantiene tu velocidad alta durante los virajes en SA y mapas abiertos.",
+    },
+    "kf21": {
+        "disruptive-flares": "Sumado a Atraer fuego y Explosión de reflectores, anula tanto misiles como cañones enemigos al disputar puntos o escoltar al Objetivo.",
+        "daredevil-agility": "Mejora el giro de sus 37,8°/s en peleas pegadas a terreno (Cañón Carmesí / Bosque de Piedra) mientras tus drones obligan al rival a girar mal.",
+        "corner-speed-range-buff": "En SA te permite virar rápido sobre las balizas sin perder velocidad de rotación entre A, B y C.",
+    },
+    "tornado": {
+        "disruptive-flares": "Junto al Señuelo remolcado, crea una doble barrera defensiva que vuelve al ADV Tornado casi imposible de derribar en OP y frente a frente.",
+        "daredevil-agility": "Con 170 HP y el inversor de empuje, +20 % giro cerca del suelo sorprende a cazas ligeros que creen que no puedes girar con ellos.",
+        "damage-reduction": "En mapas abiertos de OP (Rumbo al Hielo) cuando eres el Objetivo, -20 % daño explosivo sobre 170 HP te convierte en un muro volante.",
+    },
+    "su35s": {
+        "disruptive-flares": "Se suma a tus Contramedidas automáticas para dominar frente a frente y aguantar focus múltiple siendo Objetivo o brawler.",
+        "daredevil-agility": "Un pesado de 160 HP girando a 38,3°/s + 20 % cerca del terreno gana cuerpo a cuerpo contra casi cualquier caza mediano.",
+        "corner-speed-range-buff": "En SA y mapas abiertos evita que el chasis pesado pierda inercia al encadenar virajes.",
+    },
+    "su47": {
+        "disruptive-flares": "Protege la salida tras hacer la maniobra Kulbit, evitando que un segundo enemigo te remate mientras recuperas velocidad.",
+        "daredevil-agility": "Potencia sus 38,8°/s en giros cerrados entre pilares para girar pegado a la cola rival sin siquiera gastar el Kulbit.",
+        "corner-speed-range-buff": "Conserva energía al girar en mapas abiertos donde no siempre hay rocas a <150 m.",
+    },
+    "a4": {
+        "disruptive-flares": "En choques frontales te da vía libre para vaciar doble cañón + cohetes mientras el enemigo pierde el 60 % de su retícula.",
+        "daredevil-agility": "El secreto del A-4 en Ranked: pegado al suelo/pilares activa Confusión terrestre y +20 % de giro para ganar dogfights a cazas mucho más caros.",
+        "advanced-targeting": "Amplía +30 % la retícula de tus cohetes y acelera el fijado IR para castigar de frente desde más lejos.",
+    },
+    "f23": {
+        "disruptive-flares": "Junto a sigilo y Redirección de misiles, te permite cortar cualquier refijación BVR y salir ileso de un cruce a alta velocidad.",
+        "advanced-targeting": "+20 % velocidad de fijado y +25 % ángulo te permiten disparar tus AR antes que el rival en frente a frente y cazar Objetivos en ventanas mínimas.",
+        "thrust-booster": "En SA y Rumbo al Hielo lleva su velocidad por encima de 1.750 km/h para capturar puntos lejanos o escapar marcado.",
+    },
+    "j20": {
+        "disruptive-flares": "Con Recarga de bengalas y sigilo, mantienes a raya a interceptores rivales y evitas que te cierren distancia sin tener cañón.",
+        "advanced-targeting": "Al depender 100 % de tus 6 AR + 2 IR, fijar un 20 % más rápido con +25 % de ángulo marca la diferencia entre matar antes del giro rival o fallar.",
+        "thrust-booster": "Te permite dictar distancia en mapas abiertos y robar puntos vacíos en SA sin que nadie te alcance.",
+    },
+    "mig31-v2": {
+        "disruptive-flares": "Su giro (28,9°/s) no sirve para dogfight: las bengalas disruptivas te salvan en cruces frontales mientras pasas a Mach 2.",
+        "advanced-targeting": "Fija tus AR de largo alcance un 20 % más rápido para soltar la salva y virar antes de entrar en rango de cañón enemigo.",
+        "thrust-booster": "En SA potencia sus 1.598 km/h base + Reabastecimiento rápido para ser literalmente inalcanzable entre A, B y C.",
+    },
+    "f14d": {
+        "disruptive-flares": "Protege tus entradas frontales y te deja romper fijaciones cuando te persiguen tras descargar tus Phoenix.",
+        "advanced-targeting": "Potencia Fijación múltiple (+20 % velocidad y +25 % ángulo) para marcar a 2–4 objetivos a la vez en segundos.",
+        "daredevil-agility": "Con las alas abiertas cerca del terreno, te permite defenderte en dogfight si un caza ligero te acorta distancia.",
+    },
+    "a10": {
+        "disruptive-flares": "En choques frontales obliga al rival a perder su retícula (-60 %) mientras tú lo desintegras con el GAU-8.",
+        "daredevil-agility": "Imprescindible en el A-10: volando pegado al suelo/cañones, +20 % giro te permite girar la nariz GAU-8 contra cazas que intentan tomarte la espalda.",
+        "damage-reduction": "Sobre 210 HP + Control de daños, -20 % daño de misiles te convierte en una fortaleza casi imposible de tumbar como Objetivo o ancla de Punto B.",
+    },
+}
+
+
+def explain_mod(jet, mode, mod_slug, slot_role):
+    """Genera fundamentación específica para cada tarjeta de Mod en ese avión y modo."""
+    custom = (PRO_JET_MOD_SYNERGY.get(jet["id"]) or {}).get(mod_slug)
+    if custom:
+        return custom
+    hp = jet["hp"]
+    turn = jet["turn"]
+    spd = jet["abKmh"]
+    has_delta = "trait:delta-wing" in jet["traits"]
+    has_rockets = any(t["type"] == "rockets" for t in jet["tracks"])
+    is_bvr = jet["role"] == "INT" or not any(t["type"].startswith("cannons") for t in jet["tracks"])
+
+    if mod_slug == "disruptive-flares":
+        return (
+            f"Ranura obligatoria en el meta competitivo ({mode}): al activarla en choques frontales recorta -60 % el cañón enemigo y te da 0,4 s sin refijación para revertir persecuciones traseras."
+        )
+    if mod_slug == "daredevil-agility":
+        if jet["role"] == "ATK":
+            return f"+20 % índice de giro a <150 m del terreno ({turn}°/s → ~{round(turn*1.2,1)}°/s): vital para encarar la nariz en frente a frente y evitar que cazas rápidos te tomen la espalda."
+        return f"En mapas con cañones, pilares o crestas (Cañón Carmesí, Bosque de Piedra), +20 % giro a <150 m lleva tus {turn}°/s a ~{round(turn*1.2,1)}°/s para ganar cada dogfight y cierre trasero."
+    if mod_slug == "corner-speed-range-buff":
+        if has_delta:
+            return "Reduce un 35 % la pérdida de velocidad al virar: frena el sangrado típico del Ala Delta en mapas abiertos (Rumbo al Hielo / Tormenta) y mantiene tu ritmo en SA."
+        return f"Te permite encadenar giros a velocidad óptima perdiendo un 35 % menos de inercia — clave en {mode} sobre mapas abiertos o rotando entre puntos sin frenarte."
+    if mod_slug == "advanced-targeting":
+        if has_rockets:
+            return "+20 % velocidad de fijado, +25 % ángulo de misil y +30 % alcance de retícula en cohetes: disparas primero en choques frontales y castigas a Objetivos en fuga."
+        return "Fijas misiles un 20 % más rápido y con +25 % ángulo: disparas primero en frente a frente BVR y aprovechas cualquier ventana corta sin bengalas del rival."
+    if mod_slug == "thrust-booster":
+        return f"Bajo 50 % de combustible suma +10 % vel. punta y +30 % aceleración sobre tus {spd} km/h: ideal en SA para robar puntos primero o escapar marcado en mapas abiertos."
+    if mod_slug == "finishing-cannon":
+        return "+30 % daño de cañón cuando el rival cae del 30 % de vida: remata en una sola pasada sin darle tiempo a girar o recargar bengalas."
+    if mod_slug == "damage-reduction":
+        return f"-20 % daño recibido de misiles y cohetes sobre tus {hp} HP base: muy rentable en OP cuando te toca ser el Objetivo o aguantando spam de misiles en punto fijo."
+    if mod_slug == "flare-ammo-cdr":
+        return "+1 bengala extra y -60 % tiempo de espera: alternativa defensiva en mapas abiertos de OP si el equipo rival lleva múltiples interceptores BVR."
+    if mod_slug == "streak-armor":
+        return "+50 de escudo temporal por baja: alternativa para encadenar kills en CME cuando el rival juega agrupado y recibes fuego cruzado tras matar."
+    if mod_slug == "ab-fuel-consumption":
+        return f"-20 % consumo de quemador auxiliar: alarga tu tanque base de {jet['fuel']} s en mapas grandes de SA para no quedarte sin postquemador a mitad de rotación."
+    return MOD_LVL5_SUMMARY[f"mod:{mod_slug}"]["desc"]
+
+
+def build_playbook(jet, mode, m1, m2, alt):
+    """Genera guía táctica estructurada (Dogfight, Choque frontal, Mapas) para cada avión y modo."""
     role = jet["role"]
+    turn = jet["turn"]
+    hp = jet["hp"]
+    spd = jet["abKmh"]
+    has_gun = any(t["type"].startswith("cannons") for t in jet["tracks"])
+    has_delta = "trait:delta-wing" in jet["traits"]
+    has_stealth = "trait:stealth" in jet["traits"]
+    is_bvr = role == "INT" or not has_gun
+    m2_name = mods_out[m2]["name"]
+    alt_name = mods_out[alt]["name"]
+
+    # 1) Dogfight y persecución trasera
+    if is_bvr:
+        dogfight = (
+            f"No entres a dar círculos cerrados ({turn}°/s): usa velocidad ({spd} km/h){' y sigilo' if has_stealth else ''} para atacar en pasadas Boom & Zoom; si te toman la espalda, suelta Bengalas disruptivas, nivela y escapa en línea recta o subida."
+        )
+    elif role == "ATK":
+        dogfight = (
+            f"Pelea siempre pegado al suelo o entre pilares (<150 m) para activar Giro temerario (+20 % giro) y forzar al rival a cruzarte por delante; nunca persigas en vertical hacia arriba."
+        )
+    elif has_delta:
+        dogfight = (
+            f"Aprovecha el freno de Ala Delta en el cruce para cerrar el radio con {m2_name} y luego abre quemador de inmediato para no quedar colgado sin energía si aparece un segundo rival."
+        )
+    else:
+        dogfight = (
+            f"Con Fuselaje optimizado para respuesta/maniobra óptima y {m2_name}, fuerza el combate cerca de cobertura (<150 m) para ganar la espalda tras el primer cruce y cortar fugas con tus misiles IR."
+        )
+
+    # 2) Choque frontal (Head-on)
+    if not has_gun:
+        headon = "Suelta tu misil AR primero aprovechando la fijación rápida, tira bengala disruptiva antes de los 2,5 km y rompe el ángulo para evitar entrar en rango de cañón enemigo."
+    elif role == "ATK":
+        headon = f"Tu terreno favorito ({hp} HP base): dispara cohetes + cañón desde el borde de la retícula y activa Bengalas disruptivas justo al entrar en 1 km para recortar -60 % la puntería rival."
+    else:
+        headon = "Presiona primero con misil para forzar su bengala, dispara tu ráfaga de cañón desde el límite de retícula (+20 % alcance) y suelta Bengalas disruptivas en el cruce para anular su respuesta (-60 %) antes de virar a sus 6."
+
+    # 3) Mapas cerrados vs abiertos
+    if mode == "SA":
+        if jet["saRole"] == "anchor":
+            maps = f"En SA no persigas rotaciones largas: acampa y defiende el Punto B usando cobertura con {m2_name}; en mapas abiertos (Tormenta / Hielo) cambia a {alt_name} si recibes mucho spam de misiles."
+        else:
+            maps = f"En Tormenta Desatada y Rumbo al Hielo prioriza velocidad y energía ({m2_name}) para capturar A/C; en Cañón Carmesí y Bosque de Piedra cambia a {alt_name} si vas a disputar cuerpo a cuerpo el Punto B."
+    elif is_bvr:
+        maps = f"Brilla en Rumbo al Hielo y Tormenta Desatada dominando altura con {m2_name}; en Cañón Carmesí o Bosque de Piedra juega alto bordeando los cañones y considera {alt_name} para escapar rápido."
+    else:
+        maps = f"En Cañón Carmesí y Bosque de Piedra lleva {m2_name} (vives a <150 m de paredes y pilares); en mapas abiertos como Rumbo al Hielo o Tormenta Desatada cambia Ranura 2 a {alt_name}."
+
+    return {"dogfight": dogfight, "headon": headon, "maps": maps}
+
+
+def compute_build(jet, mode, style="optimo"):
+    role = jet["role"]
+    jid = jet["id"]
     hp = jet["hp"]
     spd = jet["abKmh"]
     fuel = jet["fuel"]
@@ -837,8 +1026,9 @@ def compute_build(jet, mode, style="optimo"):
     very_low_hp = hp <= 115
     short_fuel = fuel <= 13
     is_bvr = role == "INT" or not has_gun
+    has_refuel_act = jid in ("typhoon-v2", "ja37", "mig31-v2", "f35c", "su33", "mig29")
+    has_cooling_act = jid in ("su57", "mig19", "a4", "f18f", "su35s", "f100")
 
-    # Resolver enfoque según estilo elegido (si es 'optimo', se adapta al avión + modo)
     choices = {}
     reasons = {}
 
@@ -856,61 +1046,53 @@ def compute_build(jet, mode, style="optimo"):
     elif style == "agilidad":
         if very_low_hp:
             choices["fuselage"] = [0, 1, 1, 1]
-            reasons["fuselage"] = "Giro, balanceo y +50 % maniobra óptima en Acróbata, guardando NVL 5 Arriba (+14 % vida) para no ser de papel."
+            reasons["fuselage"] = "Giro (+3 %), balanceo (+25 %), respuesta (+30 %) y +50 % maniobra óptima en Acróbata, protegiendo NVL 5 Arriba (+14 % vida)."
         else:
             choices["fuselage"] = [1, 1, 1, 1]
-            reasons["fuselage"] = "Full Acróbata (+6 % giro, +30 % respuesta, +25 % balanceo, +50 % rango de maniobra óptima)."
+            reasons["fuselage"] = "Full Acróbata (+6 % giro, +30 % respuesta, +25 % balanceo, +50 % rango de maniobra óptima): máxima agilidad en dogfight."
     elif style == "alcance":
         choices["fuselage"] = [0, 0, 0, 0]
         reasons["fuselage"] = "Velocidad (+2,5 %), +20 % combustible para mantener altura BVR y +30 % vida ante duelos lejanos."
     elif style == "agresivo":
-        if low_hp:
-            choices["fuselage"] = [0, 0, 0, 1]
-            reasons["fuselage"] = "Híbrido letal: +18 % vida y +20 % combustible + NVL 8 Abajo (+50 % maniobra óptima) para alinear el cañón."
-        else:
+        if short_fuel and not has_refuel_act:
             choices["fuselage"] = [0, 1, 0, 1]
-            reasons["fuselage"] = "Combina combustible/velocidad con respuesta de giro (+30 %) y balanceo para encadenar ataques."
-    else:  # OPTIMO por modo
+            reasons["fuselage"] = "Agilidad letal (+30 % respuesta, +25 % balanceo, +50 % maniobra óptima) manteniendo +20 % combustible en NVL 5+7 Arriba."
+        else:
+            choices["fuselage"] = [0, 1, 1, 1]
+            reasons["fuselage"] = "Acróbata NVL 6–8 (+3 % giro, +30 % respuesta, +25 % balanceo, +50 % maniobra óptima) con +14 % vida base para ganar el cruce."
+    else:  # OPTIMO TOP-1 POR MODO Y AVIÓN
         if mode == "SA":
             if sa_role == "anchor":
-                choices["fuselage"] = [0, 0, 1, 1]
-                reasons["fuselage"] = "Como ancla de Punto B (no rotador veloz), prioriza +18 % vida con giro y +50 % maniobra óptima para pelear en el círculo."
-            elif sa_role == "rotator":
+                choices["fuselage"] = [0, 1, 1, 1]
+                reasons["fuselage"] = "Como ancla de Punto B (no rotador veloz), Acróbata NVL 6–8 (+30 % respuesta, +25 % balanceo, +3 % giro, +50 % maniobra óptima) te deja ganar el cuerpo a cuerpo dentro del punto."
+            elif sa_role == "rotator" and (is_bvr or jid in ("f22", "su57", "typhoon-v2", "kf21", "mirage-2000", "f15c-v2", "f4-v2", "lightning", "f106", "mirage-iii", "ja37", "su33")):
                 choices["fuselage"] = [0, 0, 0, 0]
-                reasons["fuselage"] = "En SA necesitas velocidad (+2,5 %), aceleración (+5 %) y +20 % combustible para ganar carreras entre puntos."
-            else:  # flex
-                choices["fuselage"] = [0, 0, 0, 1]
-                reasons["fuselage"] = "Equilibrio SA: +20 % combustible y +2,5 % velocidad para rotar + NVL 8 Abajo para disputar el punto B."
+                reasons["fuselage"] = "En SA necesitas velocidad punta (+2,5 %), aceleración (+5 %) y +20 % combustible para llegar primero a A/B/C y sostener rotaciones."
+            else:
+                choices["fuselage"] = [0, 1, 0, 1]
+                reasons["fuselage"] = "Híbrido SA Pro: +20 % combustible y +1,5 % vel. para rotar, sumando respuesta (+30 %), balanceo (+25 %) y +50 % maniobra óptima para ganar el punto."
         elif mode == "OP":
             if is_bvr:
                 choices["fuselage"] = [0, 0, 0, 0]
-                reasons["fuselage"] = "Full Acorazado (+30 % vida, +20 % combustible, +2,5 % velocidad) para sobrevivir como Objetivo y escapar."
+                reasons["fuselage"] = "Full Acorazado (+30 % vida, +20 % combustible, +2,5 % velocidad) para sobrevivir marcado y escapar a Mach 2."
+            elif jid in ("su27-v2", "a10", "su25", "a6", "su22", "su34"):
+                choices["fuselage"] = [0, 0, 0, 1]
+                reasons["fuselage"] = "Aprovecha su enorme vida base (+18 % HP y +20 % combustible) sumando +50 % maniobra óptima para esquivar misiles en cobertura."
             else:
-                choices["fuselage"] = [0, 0, 0, 0] if low_hp else [0, 0, 0, 1]
-                reasons["fuselage"] = (
-                    "Full Acorazado (+30 % vida y +20 % combustible) para aguantar el focus enemigo cuando te toca ser el Objetivo."
-                    if low_hp else
-                    "Alta supervivencia (+18 % vida, +20 % combustible) manteniendo +50 % de maniobra óptima para escoltar o evadir."
-                )
-        else:  # CME
+                choices["fuselage"] = [0, 1, 0, 1]
+                reasons["fuselage"] = "Evasión y caza Pro en OP: +20 % combustible para huir marcado + respuesta (+30 %), balanceo (+25 %) y +50 % maniobra óptima para esquivar en pilares."
+        else:  # CME (TEAM DEATHMATCH — DOGFIGHT, HEAD-ONS Y REVERSIONES TRASERAS)
             if is_bvr:
                 choices["fuselage"] = [0, 0, 0, 0]
-                reasons["fuselage"] = "Vida (+30 %), velocidad y aceleración (+5 %) para pasadas Boom & Zoom sin perder intercambios."
-            elif low_hp:
-                choices["fuselage"] = [0, 0, 0, 1]
-                reasons["fuselage"] = "Corrige su vida base con +18 % HP y +20 % combustible, más +50 % maniobra óptima (NVL 8 Abajo) para clavar el cañón."
-            elif role == "ATK":
-                choices["fuselage"] = [0, 1, 1, 1]
-                reasons["fuselage"] = "Con su enorme vida base, Acróbata en NVL 6–8 le da respuesta y giro extra para encarar cazas en TDM."
+                reasons["fuselage"] = "Vida (+30 %), velocidad (+2,5 %) y aceleración (+5 %) para ataques Boom & Zoom sin enredarte en círculos."
+            elif short_fuel and not has_refuel_act and jid not in ("rafale",):
+                choices["fuselage"] = [0, 1, 0, 1]
+                reasons["fuselage"] = "Build Pro de dogfight para tanque corto: NVL 5+7 Arriba (+20 % comb. y +14 % HP base) + NVL 6+8 Abajo (+30 % respuesta, +25 % balanceo, +50 % maniobra óptima) para ganar espaldas y esquivar de frente."
             else:
-                choices["fuselage"] = [0, 0, 0, 1]
-                reasons["fuselage"] = "Excelente balance TDM: +18 % vida y +20 % combustible sin sacrificar respuesta ni ventana de giro óptimo."
+                choices["fuselage"] = [0, 1, 1, 1]
+                reasons["fuselage"] = "Meta Top 1 de dogfight: NVL 5 Arriba (+14 % HP) + Acróbata NVL 6–8 (+3 % giro, +30 % respuesta, +25 % balanceo, +50 % maniobra óptima, -10 % reg. comb.) para dominar el 1v1 cuerpo a cuerpo."
 
     # ---------------- MOTORES (Arriba=Explosividad, Abajo=Incansable) ----------------
-    # NVL5: 0=+3%ABSpd | 1=+10%Fuel +5%CrSpd -5%ABAcc
-    # NVL6: 0=+3%ABSpd +5%ABAcc -5%Fuel | 1=-15%Regen +7.5%CrAcc -5%ABSpd
-    # NVL7: 0=+15%ABAcc +10%Regen | 1=+15%Fuel -10%Regen -7.5%ABAcc
-    # NVL8: 0=+10%Climb +5%ABSpd -10%Fuel | 1=+6%CrSpd +12.5%CrAcc -5%ABSpd
     if style == "velocidad":
         choices["engines"] = [0, 0, 0, 0]
         reasons["engines"] = "Full Explosividad (+11 % vel. punta quemador, +20 % aceleración quemador, +10 % subida): máxima velocidad pura."
@@ -922,13 +1104,13 @@ def compute_build(jet, mode, style="optimo"):
             "Velocidad punta (+11 %) sin perder el tanque gracias a NVL 7 Abajo (+15 % combustible, -10 % regeneración)."
         )
     elif style == "alcance":
-        choices["engines"] = [0, 0, 0, 0] if not short_fuel else [0, 0, 1, 0]
+        choices["engines"] = [0, 0, 0, 0] if (not short_fuel or has_refuel_act) else [0, 0, 1, 0]
         reasons["engines"] = "Velocidad de subida (+10 %) y punta con quemador (+11 %) para ganar altitud y dictar distancia BVR."
     elif style == "agresivo":
-        choices["engines"] = [0, 0, 0, 0] if not short_fuel else [0, 0, 1, 0]
+        choices["engines"] = [0, 0, 0, 0] if (not short_fuel or has_refuel_act) else [0, 0, 1, 0]
         reasons["engines"] = (
             "Full Explosividad (+20 % acel. y +11 % vel. punta quemador) para entrar y salir de combates en segundos."
-            if not short_fuel else
+            if (not short_fuel or has_refuel_act) else
             "Velocidad punta (+11 %) con NVL 7 Abajo (+15 % combustible, -10 % reg.) para no quedarte seco tras 2 duelos."
         )
     else:  # OPTIMO por modo
@@ -936,38 +1118,34 @@ def compute_build(jet, mode, style="optimo"):
             if sa_role == "anchor":
                 choices["engines"] = [1, 1, 1, 1]
                 reasons["engines"] = "Al defender el Punto B a baja velocidad, Incansable (+25 % comb., -25 % reg., +20 % acel. crucero) rinde mucho más que velocidad punta."
-            elif short_fuel:
+            elif short_fuel and not has_refuel_act:
                 choices["engines"] = [0, 0, 1, 0]
                 reasons["engines"] = "Velocidad punta (+11 %) + subida (+10 %) compensando su tanque corto con NVL 7 Abajo (+15 % combustible, -10 % reg.)."
             else:
                 choices["engines"] = [0, 0, 0, 0]
                 reasons["engines"] = "Full Explosividad (+11 % vel. punta, +20 % acel. quemador, +10 % subida): llegas primero a A/B/C."
         elif mode == "OP":
-            if is_bvr or spd >= 1350:
-                choices["engines"] = [0, 0, 1, 0]
-                reasons["engines"] = "Velocidad punta máxima (+11 %) para escapar como Objetivo + NVL 7 Abajo (+15 % combustible) para huir sin quedarte seco."
+            if has_refuel_act:
+                choices["engines"] = [0, 0, 0, 0]
+                reasons["engines"] = "Con Reabastecimiento rápido de combustible puedes llevar Full Explosividad (+11 % vel. punta, +20 % acel.) sin quedarte seco nunca."
             elif role == "ATK":
                 choices["engines"] = [1, 1, 1, 1]
                 reasons["engines"] = "Incansable da energía constante y +25 % combustible para esquivar y girar sin depender de sprints."
             else:
                 choices["engines"] = [0, 0, 1, 0]
-                reasons["engines"] = "Velocidad de escape (+11 %) equilibrada con NVL 7 Abajo (+15 % combustible, -10 % regeneración)."
+                reasons["engines"] = "Velocidad de escape (+11 %) equilibrada con NVL 7 Abajo (+15 % combustible, -10 % regeneración) para huir marcado."
         else:  # CME
             if role == "ATK" and spd < 1100:
                 choices["engines"] = [1, 1, 1, 1]
                 reasons["engines"] = "Aumenta aceleración en crucero (+20 %) y regeneración de combustible (-25 %) para sostener peleas cerradas."
-            elif short_fuel:
+            elif short_fuel and not has_refuel_act:
                 choices["engines"] = [0, 0, 1, 0]
-                reasons["engines"] = "Alta velocidad punta (+11 %) protegiendo su tanque corto con NVL 7 Abajo (+15 % comb., -10 % regeneración)."
+                reasons["engines"] = "Alta velocidad punta (+11 %) protegiendo su tanque corto con NVL 7 Abajo (+15 % comb., -10 % regeneración) para encadenar dogfights."
             else:
                 choices["engines"] = [0, 0, 0, 0]
-                reasons["engines"] = "Full Explosividad (+11 % vel. punta y +20 % aceleración quemador) para dictar entradas y escapes en TDM."
+                reasons["engines"] = "Full Explosividad (+11 % vel. punta y +20 % aceleración quemador) para recuperar velocidad al instante tras cada giro."
 
     # ---------------- AVIÓNICA (Arriba=Ojo de halcón, Abajo=Superviviente) ----------------
-    # NVL5: 0=+15%Radar | 1=+35%LockWarn
-    # NVL6: 0=+20%Cone | 1=-10%FlareCD
-    # NVL7: 0=+30%Cone +10%Radar -10%Detect | 1=+35%MissileWarn -5%Cone
-    # NVL8: 0=+32%Radar +7%Cone -10%Detect | 1=+50%Detect -7.5%Radar
     if style == "alcance":
         choices["avionics"] = [0, 1, 0, 0]
         reasons["avionics"] = "Ojo de halcón (+57 % alcance y +37 % cono radar) conservando NVL 6 Abajo (-10 % espera bengalas) para sobrevivir."
@@ -984,184 +1162,183 @@ def compute_build(jet, mode, style="optimo"):
             )
         else:
             choices["avionics"] = [1, 1, 1, 1]
-            reasons["avionics"] = "Full Superviviente: en combates activos valen oro -10 % espera de bengalas, alertas tempranas (+35 %) y detección 360° (+50 %)."
+            reasons["avionics"] = "Full Superviviente: -10 % espera de bengalas, alertas tempranas (+35 %) y detección 360° (+50 %) para anticipar emboscadas traseras en dogfight."
 
     # ---------------- CAÑONES ----------------
     for t in tlist:
         if t == "cannons-precision":
             if style == "defensivo":
                 choices[t] = [0, 1, 0, 1]
-                reasons[t] = "Equilibrio seguro: +60 % daño y +20 % alcance de retícula con dispersión -20 % y sin recortar demasiado la ráfaga."
-            elif style == "agresivo" or mode in ("CME", "OP"):
+                reasons[t] = "Equilibrio seguro: +60 % daño y +20 % alcance de retícula con dispersión -20 % y ráfaga más larga."
+            elif style == "agresivo" or has_cooling_act or jid in ("mirage-2000", "rafale") or mode in ("CME", "OP"):
                 choices[t] = [1, 1, 1, 1]
-                reasons[t] = "Full Tirador (+100 % daño, +20 % alcance retícula): derrite objetivos en ráfagas cortas de <1 s (ideal PC/ratón; cambia NVL 7 a Arriba si sobrecalientas)."
-            else:  # SA / velocidad / agilidad
+                extra_syn = " (tu Refrigeración de armas anula el límite de calor)" if has_cooling_act else (" (tu pasiva Fuego implacable extiende la ráfaga al límite)" if jid == "rafale" else "")
+                reasons[t] = f"Full Tirador (+100 % daño, +20 % alcance retícula): ganas choques frontales disparando antes y borras en <0,8 s{extra_syn}."
+            else:
                 choices[t] = [1, 1, 0, 1]
-                reasons[t] = "Tirador controlado (+75 % daño, +20 % alcance, dispersión -20 %) con mejor duración de ráfaga para defender puntos."
+                reasons[t] = "Tirador controlado (+75 % daño, +20 % alcance, dispersión -20 %) con mejor duración de ráfaga para sostener peleas en SA."
         elif t == "cannons-assault":
             if style == "defensivo":
                 choices[t] = [0, 0, 0, 1]
-                reasons[t] = "Mayor alcance (+10 %), menos dispersión (-20 %) y disparo instantáneo (-50 % rotación) sin castigar tanto el sobrecalentamiento."
-            elif style == "agresivo" or mode in ("CME", "OP"):
+                reasons[t] = "Mayor alcance (+10 %), menos dispersión (-20 %) y disparo instantáneo (-50 % rotación) sin sobrecalentar rápido."
+            elif style == "agresivo" or has_cooling_act or mode in ("CME", "OP"):
                 choices[t] = [1, 1, 0, 1]
-                reasons[t] = "Destripador controlado (+75 % daño, -50 % tiempo rotación, dispersión -20 %) evitando el -60 % de disparo máx. de llevar 5 y 7 abajo."
+                reasons[t] = "Destripador Pro (+75 % daño, -50 % tiempo rotación para disparo instantáneo en cruces, dispersión -20 %) evitando el -60 % de disparo máx."
             else:
                 choices[t] = [1, 0, 0, 1]
                 reasons[t] = "Equilibrio SA: +60 % daño, +10 % alcance, -20 % dispersión y -40 % tiempo de rotación para limpiar enemigos sobre el punto."
         elif t == "cannons-assault-gun-pod":  # F-35
             choices[t] = [1, 1, 1, 1] if style != "defensivo" else [0, 1, 1, 1]
-            reasons[t] = "Full Destripador (+65 % daño, +15 % alcance, -10 % dispersión y -10 % rotación) para compensar el contenedor único."
+            reasons[t] = "Full Destripador (+65 % daño, +15 % alcance, -10 % dispersión y -10 % rotación) para ganar cruces con el contenedor único."
         elif t == "cannons-assault-gun-pod-no-aimassist":  # A-4 / F-20
             choices[t] = [1, 1, 1, 1] if style != "defensivo" else [0, 0, 1, 1]
-            reasons[t] = "Full Destripador (+65 % daño y -20 % rotación) convirtiendo los contenedores en una sierra frontal."
+            reasons[t] = "Full Destripador (+65 % daño y -20 % rotación) convirtiendo los contenedores en una sierra letal en frente a frente."
         elif t == "cannons-precision-gun-pod":  # A-6
             choices[t] = [1, 1, 1, 1]
-            reasons[t] = "Full Tirador (+65 % daño, +20 % alcance, -10 % dispersión): vital en el A-6 al no llevar misiles."
+            reasons[t] = "Full Tirador (+65 % daño, +20 % alcance, -10 % dispersión): esencial en el A-6 al no llevar misiles."
 
-    # ---------------- MISIL AR (Arriba=Artillería, Abajo=Flexibilidad) ----------------
-    # NVL5: 0=+10%Dmg | 1=+15%FOV -5%Lock -15%Dmg
-    # NVL6: 0=+5%Dmg +10%Lock | 1=+20%Blast -5%Dmg -5%Spd
-    # NVL7: 0=+10%Spd +5%Dmg -10%FOV | 1=+20%Turn -15%Dmg
-    # NVL8: 0=+25%Range -15%Turn | 1=-20%Lock -5%Dmg -5%Range
+    # ---------------- MISIL AR ----------------
     if has_ar:
         if style == "alcance" or (style == "optimo" and is_bvr and mode != "SA"):
             choices["missile-ar"] = [0, 0, 0, 0]
-            reasons["missile-ar"] = "Full Artillería (+20 % daño, +10 % rapidez, +25 % alcance): máximo poder francotirador BVR."
+            reasons["missile-ar"] = "Full Artillería (+20 % daño, +10 % rapidez, +25 % alcance): máximo golpe BVR antes de que el rival te cierre distancia."
         elif style == "agilidad":
             choices["missile-ar"] = [0, 1, 1, 1]
-            reasons["missile-ar"] = "Enfoque cercano: +20 % giro, +20 % radio explosión y -20 % tiempo de fijación para peleas cerradas."
-        elif mode == "OP":
+            reasons["missile-ar"] = "Enfoque dogfight: +20 % giro, +20 % radio explosión y -20 % tiempo de fijación para peleas cerradas."
+        else:
             choices["missile-ar"] = [0, 0, 0, 1]
-            reasons["missile-ar"] = "Daño (+15 %) y rapidez (+10 %) con NVL 8 Abajo (-20 % tiempo fijado) para castigar al Objetivo antes de que recargue bengalas."
-        elif mode == "SA":
-            choices["missile-ar"] = [0, 0, 0, 1]
-            reasons["missile-ar"] = "Rápido y letal (+15 % daño, +10 % rapidez, -20 % tiempo fijado) para asegurar bajas al paso mientras rotas."
-        else:  # CME
-            choices["missile-ar"] = [0, 0, 0, 1]
-            reasons["missile-ar"] = "Híbrido competitivo (+15 % daño, +10 % rapidez, -20 % tiempo fijado): pega durísimo y fija mucho más rápido en 4v4."
+            reasons["missile-ar"] = "Meta competitivo (+15 % daño, +10 % rapidez, -20 % tiempo fijado): disparas primero en frente a frente y castigas ventanas sin bengala."
 
-    # ---------------- MISIL SAR (Arriba=Peleón, Abajo=Largo alcance) ----------------
-    # NVL5: 0=+5%Dmg -5%Range | 1=+25%Range -20%Dmg +10%Lock
-    # NVL6: 0=+10%Blast -5%Spd | 1=+25%Spd -10%Dmg -10%FOV
-    # NVL7: 0=+30%ManualFOV +5%Turn -15%Spd | 1=+20%Accel +15%Dmg -15%Turn
-    # NVL8: 0=+20%Turn +15%FOV -10%Range | 1=+30%Range +10%Spd +10%Lock
+    # ---------------- MISIL SAR ----------------
     if has_sar:
         if style == "alcance":
             choices["missile-sar"] = [0, 1, 1, 1]
             reasons["missile-sar"] = "Alcance extendido (+25 %), rapidez (+35 %) y daño neto (+10 %) sin el castigo de -20 % daño de NVL 5 Abajo."
         elif style == "agilidad":
             choices["missile-sar"] = [0, 0, 0, 0]
-            reasons["missile-sar"] = "Full Peleón (+30 % FOV guía manual, +25 % giro, +10 % radio explosión) para guiar en pleno dogfight."
+            reasons["missile-sar"] = "Full Peleón (+30 % FOV guía manual, +25 % giro, +10 % radio explosión) para mantener guía mientras giras."
         else:
-            # Híbrido estrella (5 Arriba, 6 Abajo, 7 Abajo, 8 Arriba): +10% daño, +25% rapidez, +20% accel, +5% giro, +5% FOV!
             choices["missile-sar"] = [0, 1, 1, 0]
-            reasons["missile-sar"] = "Híbrido meta (+10 % daño, +25 % rapidez, +20 % aceleración, +5 % giro): llega mucho antes de que el rival se cubra o suelte bengala."
+            reasons["missile-sar"] = "Híbrido Top 1 (+10 % daño, +25 % rapidez, +20 % aceleración, +5 % giro): llega mucho antes de que el rival se esconda tras un pilar o recargue bengala."
 
-    # ---------------- MISIL IR (Arriba=Dogfight, Abajo=Saque rápido) ----------------
-    # NVL5: 0=+10%Blast +5%Dmg | 1=+20%Range -10%Dmg
-    # NVL6: 0=+10%Dmg -5%Spd | 1=-10%Lock +5%Range -15%Dmg
-    # NVL7: 0=+25%FOV +15%Turn -10%Spd | 1=+20%Spd +15%Accel -10%FOV
-    # NVL8: 0=+25%Turn +5%Dmg -10%Range | 1=+25%Range +15%Spd -10%Dmg
+    # ---------------- MISIL IR ----------------
     if has_ir:
         if style == "velocidad" or style == "alcance":
             choices["missile-ir"] = [0, 0, 1, 0]
             reasons["missile-ir"] = "IR veloz y letal (+20 % daño, +15 % rapidez, +15 % aceleración, +25 % giro) para rematar enemigos que huyen."
-        elif mode == "SA" and sa_role == "rotator":
+        elif mode == "SA" and sa_role == "rotator" and is_bvr:
             choices["missile-ir"] = [0, 0, 1, 0]
             reasons["missile-ir"] = "Combina +20 % daño y +25 % giro con NVL 7 Abajo (+20 % rapidez) para confirmar bajas rápidas al cruzar un punto."
         else:
             choices["missile-ir"] = [0, 0, 0, 0]
-            reasons["missile-ir"] = "Full Dogfight (+20 % daño, +40 % giro, +25 % FOV inicio, +10 % radio): implacable en giros cerrados."
+            reasons["missile-ir"] = "Full Dogfight (+20 % daño, +40 % giro, +25 % FOV inicio, +10 % radio): clava el impacto en pleno viraje cuando el rival gasta su bengala."
 
-    # ---------------- MISIL BR (MiG-19: Arriba=Granizada, Abajo=Rayo) ----------------
+    # ---------------- MISIL BR (MiG-19) ----------------
     if "missile-br" in tlist:
         if style == "velocidad" or mode == "SA":
             choices["missile-br"] = [0, 0, 1, 1]
             reasons["missile-br"] = "Rayo letal (+10 % daño neto, +15 % rapidez, +30 % aceleración) para impactos rápidos."
         else:
             choices["missile-br"] = [0, 0, 0, 1]
-            reasons["missile-br"] = "Maximiza daño (+15 %), aceleración (+10 %) y radio de explosión (+10 %) para derretir objetivos en TDM y OP."
+            reasons["missile-br"] = "Maximiza daño (+15 %), aceleración (+10 %) y radio de explosión (+10 %) para borrar objetivos en frente a frente sin dar alerta radar."
 
-    # ---------------- COHETES (Arriba=Tormenta de fuego, Abajo=Lanzador) ----------------
+    # ---------------- COHETES ----------------
     if has_rockets:
         if style == "alcance" or mode == "OP":
             choices["rockets"] = [0, 1, 1, 1]
-            reasons["rockets"] = "Cohetes más rápidos (+20 %), precisos (-25 % dispersión) y con +20 % alcance de retícula para cazar Objetivos."
+            reasons["rockets"] = "Cohetes más rápidos (+20 %), precisos (-25 % dispersión) y con +20 % alcance de retícula para castigar en frente a frente."
         else:
             choices["rockets"] = [0, 0, 0, 0]
-            reasons["rockets"] = "Full Tormenta de fuego (+15 % daño, +25 % radio explosión, +15 % cadencia): letales en frente a frente."
+            reasons["rockets"] = "Full Tormenta de fuego (+15 % daño, +25 % radio explosión, +15 % cadencia): devastadores en choques frontales."
 
-    # ---------------- MODS NVL 5 RECOMENDADOS ----------------
+    # ---------------- EQUIPAMIENTO (MODS NVL 5 — CRITERIO TOP 1 RANKED) ----------------
+    # Regla base Top-100: Bengalas disruptivas en Ranura 1 casi siempre (gana frente a frente y salidas),
+    # acompañada de Giro temerario (+20 % giro <150 m) en dogfight/mapas cerrados, Maniobrabilidad ideal
+    # en mapas abiertos / rotaciones SA, Guiado mejorado en BVR/salvas o Máxima propulsión en speedsters SA.
     if style == "velocidad":
-        m1 = "thrust-booster"
-        m2 = "ab-fuel-consumption" if short_fuel or mode == "SA" else "disruptive-flares"
-        alt = "corner-speed-range-buff"
+        m1 = "disruptive-flares"
+        m2 = "thrust-booster"
+        alt = "corner-speed-range-buff" if not short_fuel else "ab-fuel-consumption"
     elif style == "agilidad":
-        m1 = "daredevil-agility" if (has_delta or turn >= 37) else "corner-speed-range-buff"
-        m2 = "disruptive-flares"
-        alt = "corner-speed-range-buff" if m1 == "daredevil-agility" else "daredevil-agility"
+        m1 = "disruptive-flares"
+        m2 = "daredevil-agility"
+        alt = "corner-speed-range-buff"
     elif style == "defensivo":
         m1 = "disruptive-flares"
-        m2 = "damage-reduction" if mode == "OP" else "streak-armor"
-        alt = "flare-ammo-cdr"
+        m2 = "damage-reduction" if (mode == "OP" or hp >= 160) else "daredevil-agility"
+        alt = "flare-ammo-cdr" if mode == "OP" else "streak-armor"
     elif style == "alcance":
-        m1 = "advanced-targeting"
-        m2 = "disruptive-flares" if mode != "SA" else "thrust-booster"
-        alt = "flare-ammo-cdr"
+        m1 = "disruptive-flares"
+        m2 = "advanced-targeting"
+        alt = "thrust-booster" if mode == "SA" else "flare-ammo-cdr"
     elif style == "agresivo":
-        m1 = "finishing-cannon" if has_gun else "advanced-targeting"
-        m2 = "streak-armor" if mode == "CME" else "disruptive-flares"
-        alt = "daredevil-agility"
-    else:  # OPTIMO por modo
+        m1 = "disruptive-flares"
+        m2 = "daredevil-agility" if not is_bvr else "advanced-targeting"
+        alt = "finishing-cannon" if has_gun else "streak-armor"
+    else:  # OPTIMO TOP-1 POR MODO Y AVIÓN
         if mode == "SA":
             if sa_role == "anchor":
-                m1 = "damage-reduction" if hp >= 170 else "disruptive-flares"
-                m2 = "daredevil-agility" if has_gun else "streak-armor"
-                alt = "finishing-cannon"
-            elif short_fuel:
-                m1 = "ab-fuel-consumption"
-                m2 = "thrust-booster"
-                alt = "disruptive-flares"
-            else:
-                m1 = "thrust-booster"
-                m2 = "corner-speed-range-buff" if not has_stealth else "disruptive-flares"
-                alt = "ab-fuel-consumption"
-        elif mode == "OP":
-            if is_bvr:
-                m1 = "advanced-targeting"
-                m2 = "flare-ammo-cdr" if not has_stealth else "disruptive-flares"
-                alt = "thrust-booster"
-            elif hp >= 170:
-                m1 = "damage-reduction"
-                m2 = "flare-ammo-cdr"
-                alt = "disruptive-flares"
-            else:
-                m1 = "disruptive-flares"
-                m2 = "damage-reduction" if very_low_hp else "streak-armor"
-                alt = "flare-ammo-cdr"
-        else:  # CME
-            if is_bvr:
-                m1 = "advanced-targeting"
-                m2 = "disruptive-flares"
-                alt = "streak-armor"
-            elif has_gun and (jet["id"] in ("mirage-2000", "mig19", "a4", "a10", "su57", "rafale", "ja37")):
-                m1 = "disruptive-flares"
-                m2 = "streak-armor"
-                alt = "finishing-cannon"
-            elif turn >= 38:
                 m1 = "disruptive-flares"
                 m2 = "daredevil-agility"
-                alt = "streak-armor"
-            else:
+                alt = "damage-reduction" if hp >= 170 else "finishing-cannon"
+            elif is_bvr or jid in ("f22", "su57", "lightning", "mirage-iii", "f106", "f4-v2"):
                 m1 = "disruptive-flares"
-                m2 = "streak-armor"
+                m2 = "thrust-booster"
+                alt = "corner-speed-range-buff" if not is_bvr else "advanced-targeting"
+            elif jid in ("rafale", "mig19"):
+                m1 = "disruptive-flares"
+                m2 = "daredevil-agility"
+                alt = "corner-speed-range-buff"
+            else:
+                # Rotadores ágiles (Typhoon, Mirage 2000, KF-21, JAS39, F-16, F-15, JA37, Mirage F1, etc.)
+                m1 = "disruptive-flares"
+                m2 = "corner-speed-range-buff"
+                alt = "daredevil-agility" if not short_fuel else "thrust-booster"
+        elif mode == "OP":
+            if is_bvr or jid in ("f35c",):
+                m1 = "disruptive-flares"
+                m2 = "advanced-targeting"
+                alt = "thrust-booster" if jid in ("f23", "j20", "mig31-v2") else "flare-ammo-cdr"
+            elif jid in ("a10", "su25", "a6", "su22", "su27-v2", "su34"):
+                m1 = "disruptive-flares"
+                m2 = "daredevil-agility" if jid != "a6" else "damage-reduction"
+                alt = "damage-reduction" if m2 != "damage-reduction" else "flare-ammo-cdr"
+            else:
+                # Cazas competitivos en OP: Disruptivas + Giro temerario para evadir/cazar pegado a pilares!
+                m1 = "disruptive-flares"
+                m2 = "daredevil-agility"
+                alt = "corner-speed-range-buff" if jid not in ("tornado", "su35s") else "damage-reduction"
+        else:  # CME (TEAM DEATHMATCH — DOGFIGHT, HEAD-ONS Y REVERSIONES)
+            if is_bvr:
+                m1 = "disruptive-flares"
+                m2 = "advanced-targeting"
+                alt = "thrust-booster" if jid in ("mig31-v2", "f23", "j20") else "daredevil-agility"
+            elif jid == "a6":
+                m1 = "disruptive-flares"
+                m2 = "damage-reduction"
                 alt = "advanced-targeting"
+            else:
+                # ESTÁNDAR DE ORO TOP-100 EN TDM: Bengalas disruptivas + Giro temerario
+                m1 = "disruptive-flares"
+                m2 = "daredevil-agility"
+                if jid in ("mirage-2000", "mig19", "a10"):
+                    alt = "finishing-cannon"
+                elif jid in ("a4", "f35c", "f15c-v2", "su30", "f18f"):
+                    alt = "advanced-targeting"
+                else:
+                    alt = "corner-speed-range-buff"
 
     return {
         "choices": choices,
         "reasons": reasons,
         "mods": [m1, m2],
         "altMod": alt,
+        "modReasons": [
+            explain_mod(jet, mode, m1, "primary"),
+            explain_mod(jet, mode, m2, "secondary"),
+            explain_mod(jet, mode, alt, "alt"),
+        ],
+        "playbook": build_playbook(jet, mode, m1, m2, alt),
     }
 
 

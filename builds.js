@@ -491,6 +491,10 @@
 
     const isOwned = ownedJets.has(a.id);
     const hasSaved = !!savedBuilds[savedKey(a.id, state.mode)];
+    const modeBuild = a.builds[state.mode];
+    const m1 = modeBuild && DATA.mods[modeBuild.mods[0]];
+    const m2 = modeBuild && DATA.mods[modeBuild.mods[1]];
+    const modsTip = (m1 && m2) ? `Equipamiento ${state.mode}: ${m1.name} + ${m2.name}` : '';
 
     return `
       <div class="jet-card${isSel ? ' selected' : ''}" role="button" tabindex="0" data-jet="${esc(a.id)}">
@@ -520,8 +524,12 @@
           <div class="jc-stat"><b>${a.fuel}s</b><span>Comb.</span></div>
         </div>
         <div class="jc-foot">
+          <div class="jc-mods-mini" title="${esc(modsTip)}">
+            ${m1 ? `<img src="${esc(m1.img)}" alt="${esc(m1.name)}">` : ''}
+            ${m2 ? `<img src="${esc(m2.img)}" alt="${esc(m2.name)}">` : ''}
+          </div>
           <div class="jc-styles" title="Estilos recomendados: ${a.styles.map(s => STYLE_NAMES[s]).join(', ')}">
-            ${a.styles.map(s => ico(STYLE_ICON_IDS[s] || 'star', 'sm')).join('')}
+            ${a.styles.slice(0, 3).map(s => ico(STYLE_ICON_IDS[s] || 'star', 'sm')).join('')}
           </div>
           ${bestLabel}
         </div>
@@ -1131,6 +1139,24 @@
         ? ` <span class="jc-sa-tag ${SA_ROLE_BADGE[jet.saRole].cls}" style="position:static;margin-left:6px;vertical-align:middle">${ico(SA_ROLE_BADGE[jet.saRole].ico, 'xs')} ${esc(SA_ROLE_BADGE[jet.saRole].text)}</span>`
         : '';
 
+      const pb = buildObj.playbook || null;
+      const playbookHtml = pb ? `
+        <div class="wb-playbook">
+          <div class="wb-pb-card" style="--pbc:#a78bfa">
+            <div class="wb-pb-head">${ico('turn', 'sm')} Dogfight y espalda</div>
+            <p>${esc(pb.dogfight)}</p>
+          </div>
+          <div class="wb-pb-card" style="--pbc:#f87171">
+            <div class="wb-pb-head">${ico('burst', 'sm')} Choque frontal</div>
+            <p>${esc(pb.headon)}</p>
+          </div>
+          <div class="wb-pb-card" style="--pbc:#38bdf8">
+            <div class="wb-pb-head">${ico('crosshair', 'sm')} Mapas cerrados vs abiertos</div>
+            <p>${esc(pb.maps)}</p>
+          </div>
+        </div>
+      ` : '';
+
       bodyHtml = `
         <div class="wb-hero">
           <div class="wb-visual">
@@ -1193,6 +1219,8 @@
           </div>
         </div>
 
+        ${playbookHtml}
+
         <div class="wb-stats-panel">
           <div class="wb-stat-card">
             <span class="wb-stat-label">Vida base → Build</span>
@@ -1227,11 +1255,13 @@
         </div>
       `;
     } else {
-      // EQUIPAMIENTO (Mods Nv. 5 + Habilidades + Armamento)
+      // EQUIPAMIENTO (Mods Nv. 5 con fundamentación específica + Estrategia Pro + Habilidades)
       const mod1 = DATA.mods[buildObj.mods[0]];
       const mod2 = DATA.mods[buildObj.mods[1]];
       const modAlt = DATA.mods[buildObj.altMod];
-      const renderModCard = (mod, slotLabel, isAlt = false) => {
+      const modReasons = buildObj.modReasons || [];
+      const pb = buildObj.playbook || null;
+      const renderModCard = (mod, slotLabel, whyText, isAlt = false) => {
         if (!mod) return '';
         return `
           <div class="wb-mod-card${isAlt ? ' alt' : ''}">
@@ -1242,7 +1272,7 @@
                 <span>${esc(mod.name)}</span>
               </div>
               <div class="wb-mod-short">${esc(mod.short)}</div>
-              <div class="wb-mod-desc">${esc(mod.desc)}</div>
+              <div class="wb-mod-desc">${esc(whyText || mod.desc)}</div>
             </div>
           </div>`;
       };
@@ -1259,10 +1289,10 @@
       bodyHtml = `
         <div class="wb-bottom-grid">
           <div class="wb-panel">
-            <h4>Equipamiento Recomendado · ${esc(DATA.modes[state.mode].name)} (Mods Nv. 5)</h4>
-            ${renderModCard(mod1, 'Ranura 1')}
-            ${renderModCard(mod2, 'Ranura 2')}
-            ${renderModCard(modAlt, 'Alternativa', true)}
+            <h4>Equipamiento Pro · ${esc(DATA.modes[state.mode].name)} (Mods Nv. 5)</h4>
+            ${renderModCard(mod1, 'Ranura 1', modReasons[0])}
+            ${renderModCard(mod2, 'Ranura 2', modReasons[1])}
+            ${renderModCard(modAlt, 'Alt. según mapa', modReasons[2], true)}
           </div>
           <div class="wb-panel">
             <h4>Habilidades y Armamento</h4>
@@ -1271,6 +1301,22 @@
             <div class="wb-weapons">${weaponsHtml}</div>
           </div>
         </div>
+        ${pb ? `
+          <div class="wb-playbook">
+            <div class="wb-pb-card" style="--pbc:#a78bfa">
+              <div class="wb-pb-head">${ico('turn', 'sm')} Dogfight y espalda</div>
+              <p>${esc(pb.dogfight)}</p>
+            </div>
+            <div class="wb-pb-card" style="--pbc:#f87171">
+              <div class="wb-pb-head">${ico('burst', 'sm')} Choque frontal</div>
+              <p>${esc(pb.headon)}</p>
+            </div>
+            <div class="wb-pb-card" style="--pbc:#38bdf8">
+              <div class="wb-pb-head">${ico('crosshair', 'sm')} Mapas cerrados vs abiertos</div>
+              <p>${esc(pb.maps)}</p>
+            </div>
+          </div>
+        ` : ''}
       `;
     }
 
