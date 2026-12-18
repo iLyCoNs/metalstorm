@@ -21,6 +21,7 @@
 <link rel="preload" as="image" href="assets/bg-pt.png">
 <link rel="preload" as="image" href="assets/bg-ctf.png">
 <link rel="preload" as="image" href="assets/bg-ranked.png">
+<link rel="stylesheet" href="builds.css?v=3">
 <style>
   :root{
     --bg:#0b1016;
@@ -947,6 +948,110 @@
 </style>
 </head>
 <body>
+<!-- Sprite SVG minimalista monocromático (HUD táctico unificado) -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="ico-jet" viewBox="0 0 24 24">
+      <path d="M12 2L14.4 9.2L21.5 12L14.4 14L13.8 20.5L12 18.8L10.2 20.5L9.6 14L2.5 12L9.6 9.2L12 2Z"/>
+    </symbol>
+    <symbol id="ico-bell" viewBox="0 0 24 24">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/>
+      <path d="M10 20a2 2 0 0 0 4 0"/>
+    </symbol>
+    <symbol id="ico-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="2"/>
+      <path d="M16 2.5v4M8 2.5v4M3 10h18"/>
+    </symbol>
+    <symbol id="ico-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="12" height="12" rx="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
+    <symbol id="ico-link" viewBox="0 0 24 24">
+      <path d="M10 13a5 5 0 0 0 7.1.3l2.6-2.6a5 5 0 0 0-7.1-7.1L11 5.2"/>
+      <path d="M14 11a5 5 0 0 0-7.1-.3L4.3 13.3a5 5 0 0 0 7.1 7.1L13 18.8"/>
+    </symbol>
+    <symbol id="ico-bolt" viewBox="0 0 24 24">
+      <path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z"/>
+    </symbol>
+    <symbol id="ico-burst" viewBox="0 0 24 24">
+      <path d="M12 2.5C15.2 6.8 18 9.7 18 14a6 6 0 1 1-12 0c0-2.5 1.1-4.8 2.7-6.6.4 1.6 1.5 2.5 2.5 2.8-.6-2.6-.1-5.4.8-7.7Z"/>
+    </symbol>
+    <symbol id="ico-turn" viewBox="0 0 24 24">
+      <path d="M21 12a9 9 0 1 1-2.6-6.4"/>
+      <path d="M21 4.5V9h-4.5"/>
+      <circle cx="12" cy="12" r="2.2"/>
+    </symbol>
+    <symbol id="ico-shield" viewBox="0 0 24 24">
+      <path d="M12 2.5L4.5 5.5v6.2c0 4.9 3.2 8.8 7.5 10.1 4.3-1.3 7.5-5.2 7.5-10.1V5.5L12 2.5Z"/>
+    </symbol>
+    <symbol id="ico-crosshair" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7"/>
+      <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+      <circle cx="12" cy="12" r="1.5"/>
+    </symbol>
+    <symbol id="ico-star" viewBox="0 0 24 24">
+      <path d="M12 2.5L14.7 9.3L21.5 12L14.7 14.7L12 21.5L9.3 14.7L2.5 12L9.3 9.3L12 2.5Z"/>
+    </symbol>
+    <symbol id="ico-diamond" viewBox="0 0 24 24">
+      <path d="M12 3L21 12L12 21L3 12L12 3Z"/>
+    </symbol>
+    <symbol id="ico-tiers" viewBox="0 0 24 24">
+      <path d="M4 6h16M4 12h12M4 18h8"/>
+      <circle cx="19" cy="12" r="1.3"/>
+      <circle cx="16" cy="18" r="1.3"/>
+    </symbol>
+    <symbol id="ico-grid" viewBox="0 0 24 24">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/>
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/>
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>
+    </symbol>
+    <symbol id="ico-single" viewBox="0 0 24 24">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2"/>
+      <path d="M3.5 9.5h17"/>
+    </symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"/>
+      <path d="M15.5 15.5L20.5 20.5"/>
+    </symbol>
+    <symbol id="ico-anchor" viewBox="0 0 24 24">
+      <circle cx="12" cy="5.5" r="2.2"/>
+      <path d="M12 7.8V20.5M8 11.5h8M5 14.5a7 7 0 0 0 14 0"/>
+    </symbol>
+    <symbol id="ico-balance" viewBox="0 0 24 24">
+      <path d="M12 4v16M5 9l7-3 7 3M5 9l-2 5h4l-2-5ZM19 9l-2 5h4l-2-5Z"/>
+    </symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.5L9.5 17.5L19.5 7"/>
+    </symbol>
+    <symbol id="ico-reset" viewBox="0 0 24 24">
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/>
+      <path d="M3.5 3.8v4.7h4.7"/>
+    </symbol>
+    <symbol id="ico-edit" viewBox="0 0 24 24">
+      <path d="M15.5 4.5l4 4L8.5 19.5l-4.5 1 1-4.5L15.5 4.5Z"/>
+    </symbol>
+    <symbol id="ico-up" viewBox="0 0 24 24">
+      <path d="M6 15l6-6 6 6"/>
+    </symbol>
+    <symbol id="ico-down" viewBox="0 0 24 24">
+      <path d="M6 9l6 6 6-6"/>
+    </symbol>
+    <symbol id="ico-back" viewBox="0 0 24 24">
+      <path d="M19 12H5M11 6l-6 6 6 6"/>
+    </symbol>
+    <symbol id="ico-arrow" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="ico-bookmark" viewBox="0 0 24 24">
+      <path d="M6 3.5h12a1 1 0 0 1 1 1v16l-7-4.2-7 4.2v-16a1 1 0 0 1 1-1Z"/>
+    </symbol>
+    <symbol id="ico-save" viewBox="0 0 24 24">
+      <path d="M5 3.5h11l3 3v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z"/>
+      <path d="M8.5 3.5v5h6v-5M8.5 20.5v-6h7v6"/>
+    </symbol>
+  </defs>
+</svg>
 <main>
   <header>
     <div class="brand">
@@ -960,8 +1065,8 @@
   </header>
   <div class="squad-line">by <span class="squad-font">DEUSVULT-🅒🅗🅛</span></div>
 
-  <!-- ================= PESTAÑAS PRINCIPALES: CASUAL / COMPETITIVA ================= -->
-  <div class="mode-tabs" role="tablist" aria-label="Tipo de cola">
+  <!-- ================= PESTAÑAS PRINCIPALES: CASUAL / COMPETITIVA / BUILDS ================= -->
+  <div class="mode-tabs three-tabs" role="tablist" aria-label="Secciones principales">
     <button class="mode-tab active" role="tab" aria-selected="true" aria-controls="panelCasual" id="tabCasual" data-tab="casual">
       <span class="tab-title">Casual</span>
       <span class="tab-meta" id="tabCasualMeta">5v5 · Estándar</span>
@@ -970,6 +1075,11 @@
       <img class="tab-emblem" src="assets/ranked-skybreaker.png" alt="">
       <span class="tab-title">Competitiva</span>
       <span class="tab-meta closed" id="tabRankedMeta"><i class="tab-dot"></i><span id="tabRankedMetaTxt">Cargando…</span></span>
+    </button>
+    <button class="mode-tab" role="tab" aria-selected="false" aria-controls="panelBuilds" id="tabBuilds" data-tab="builds">
+      <svg class="tab-svg-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ico-jet"/></svg>
+      <span class="tab-title">Hangar · Builds</span>
+      <span class="tab-meta" id="tabBuildsMeta">46 aviones · Meta</span>
     </button>
   </div>
 
@@ -1104,9 +1214,9 @@
         </div>
 
         <div class="r-actions">
-          <button type="button" class="r-action-btn" id="btnRankedAlert">🔔 Aviso 5 min antes</button>
-          <button type="button" class="r-action-btn" id="btnRankedIcs">📅 Añadir horario (.ics)</button>
-          <button type="button" class="r-action-btn" id="btnRankedCopy">📋 Copiar estado Ranked</button>
+          <button type="button" class="r-action-btn" id="btnRankedAlert"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-bell"/></svg><span>Aviso 5 min antes</span></button>
+          <button type="button" class="r-action-btn" id="btnRankedIcs"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-calendar"/></svg><span>Añadir horario (.ics)</span></button>
+          <button type="button" class="r-action-btn" id="btnRankedCopy"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-copy"/></svg><span>Copiar estado Ranked</span></button>
         </div>
       </div>
     </section>
@@ -1253,7 +1363,7 @@
           <!-- Proyección interactiva de las próximas 8 victorias seguidas -->
           <div class="streak-box" id="simStreakBox">
             <div class="streak-head">
-              <span class="streak-title">⚡ Proyección de tus próximas 8 victorias seguidas</span>
+              <span class="streak-title"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-bolt"/></svg> Proyección de tus próximas 8 victorias seguidas</span>
               <span class="streak-sub" id="simStreakSub">—</span>
             </div>
             <div class="streak-grid" id="simStreakGrid"></div>
@@ -1368,6 +1478,9 @@
         <div class="tactic-box">
           <div class="ttitle" id="tacticTitle">Consejo táctico del modo activo</div>
           <div id="tacticBody">—</div>
+          <div style="margin-top:10px">
+            <button type="button" class="r-fpill" id="rJumpBuilds"><svg class="ui-ico sm" aria-hidden="true"><use href="#ico-jet"/></svg> Ver Top Tier y Builds óptimas para este modo <svg class="ui-ico xs" aria-hidden="true"><use href="#ico-arrow"/></svg></button>
+          </div>
         </div>
       </div>
 
@@ -1407,6 +1520,16 @@
     </div>
   </div>
 
+  <!-- ==========================================================================
+       PESTAÑA 3: HANGAR PRO & BUILDS ÓPTIMAS POR MODO (OP / CME / SA)
+       ========================================================================== -->
+  <div class="tab-panel" id="panelBuilds" role="tabpanel" aria-labelledby="tabBuilds" hidden>
+    <div id="buildsRoot"></div>
+    <div class="note" style="margin-top:16px">
+      <b>Datos reales del cliente:</b> estadísticas base, armamento, habilidades activas/pasivas, ramas NVL 5–8 y los 10 equipamientos Nv. 5 se extraen desde los archivos OTA de Metalstorm (<b>aviones.json</b>, generado con <b>tools/generar-aviones.py</b>).
+    </div>
+  </div>
+
   <footer>
     Proyecto de fans, sin afiliación con Starform. Rotación casual y competitiva verificadas contra los archivos oficiales del cliente de Metalstorm.<br>
     Imágenes, emblemas de rango y marcas: propiedad de <img class="foot-logo" src="assets/logo-starform.png" alt="Starform">, extraídas de la instalación del juego para uso informativo de fans.<br>
@@ -1417,6 +1540,7 @@
 
 <div class="toast" id="toast">Listo</div>
 
+<script src="builds.js?v=3"></script>
 <script>
 /* ============================================================
    DATOS BASE — MODOS Y MAPAS DE METALSTORM
@@ -1811,9 +1935,9 @@ function describeWeeklyWindowLocal(w, nowSec) {
 const $ = id => document.getElementById(id);
 const els = {
   // Tabs
-  tabCasual:$('tabCasual'), tabRanked:$('tabRanked'),
+  tabCasual:$('tabCasual'), tabRanked:$('tabRanked'), tabBuilds:$('tabBuilds'),
   tabRankedMeta:$('tabRankedMeta'), tabRankedMetaTxt:$('tabRankedMetaTxt'),
-  panelCasual:$('panelCasual'), panelRanked:$('panelRanked'),
+  panelCasual:$('panelCasual'), panelRanked:$('panelRanked'), panelBuilds:$('panelBuilds'),
   // Casual
   card:$('card'), badge:$('badge'), modeIcon:$('modeIcon'),
   iconWrap:document.querySelector('#panelCasual .mode-icon-wrap'),
@@ -1868,20 +1992,39 @@ function showToast(msg) {
   toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2500);
 }
 
-/* ---------- Cambio de pestaña Casual / Competitiva ---------- */
+/* ---------- Cambio de pestaña Casual / Competitiva / Hangar · Builds ---------- */
+window.getCurrentRankedModeKey = function () {
+  const rs = rankedSlotAt(Math.floor(Date.now() / 1000));
+  return ({ pt: 'OP', tdm: 'CME', as: 'SA' }[rs.modoId]) || 'CME';
+};
+
 function setTab(tab, updateHash = true) {
-  activeTab = (tab === 'ranked') ? 'ranked' : 'casual';
+  activeTab = (tab === 'ranked' || tab === 'builds') ? tab : 'casual';
+  const isC = activeTab === 'casual';
   const isR = activeTab === 'ranked';
+  const isB = activeTab === 'builds';
   document.body.classList.toggle('mode-ranked', isR);
-  els.tabCasual.classList.toggle('active', !isR);
+  document.body.classList.toggle('mode-builds', isB);
+  els.tabCasual.classList.toggle('active', isC);
   els.tabRanked.classList.toggle('active', isR);
-  els.tabCasual.setAttribute('aria-selected', String(!isR));
+  els.tabBuilds.classList.toggle('active', isB);
+  els.tabCasual.setAttribute('aria-selected', String(isC));
   els.tabRanked.setAttribute('aria-selected', String(isR));
-  els.panelCasual.hidden = isR;
+  els.tabBuilds.setAttribute('aria-selected', String(isB));
+  els.panelCasual.hidden = !isC;
   els.panelRanked.hidden = !isR;
+  els.panelBuilds.hidden = !isB;
   try { localStorage.setItem('ms_active_tab', activeTab); } catch (e) {}
   if (updateHash) {
-    try { history.replaceState(null, '', isR ? '#competitiva' : '#casual'); } catch (e) {}
+    try {
+      const targetHash = isR ? '#competitiva' : (isB ? '#builds' : '#casual');
+      if (!isB || !(location.hash || '').toLowerCase().startsWith('#builds/')) {
+        history.replaceState(null, '', targetHash);
+      }
+    } catch (e) {}
+  }
+  if (isB && window.MetalstormBuilds) {
+    window.MetalstormBuilds.open();
   }
   lastFavKey = '';
   render();
@@ -1889,7 +2032,16 @@ function setTab(tab, updateHash = true) {
 
 els.tabCasual.addEventListener('click', () => setTab('casual'));
 els.tabRanked.addEventListener('click', () => setTab('ranked'));
+els.tabBuilds.addEventListener('click', () => setTab('builds'));
 $('rJumpCasual').addEventListener('click', () => setTab('casual'));
+const rJumpBuildsBtn = $('rJumpBuilds');
+if (rJumpBuildsBtn) {
+  rJumpBuildsBtn.addEventListener('click', () => {
+    const liveKey = window.getCurrentRankedModeKey();
+    setTab('builds');
+    if (window.MetalstormBuilds) window.MetalstormBuilds.selectJet(null, liveKey);
+  });
+}
 
 /* ---------- Sub-pestañas de Herramientas Competitivas ---------- */
 document.querySelectorAll('.tool-btn').forEach(btn => {
@@ -1999,7 +2151,7 @@ function playSoftChime() {
 function updateAlertBtnUI() {
   const b = $('btnRankedAlert');
   b.classList.toggle('active', rankedAlertEnabled);
-  b.textContent = rankedAlertEnabled ? '🔔 Aviso 5 min activo' : '🔔 Aviso 5 min antes';
+  b.innerHTML = '<svg class="ui-ico sm" aria-hidden="true"><use href="#ico-bell"/></svg><span>' + (rankedAlertEnabled ? 'Aviso 5 min activo' : 'Aviso 5 min antes') + '</span>';
 }
 
 $('btnRankedAlert').addEventListener('click', () => {
@@ -2234,7 +2386,7 @@ function renderCalculator() {
   winCard.classList.toggle('boosted', sim.isBoosted);
   $('simWinVal').textContent = '+' + sim.winDelta + ' PC';
   if (sim.isBoosted) {
-    $('simWinPill').textContent = '⚡ BOOST CALIBRACIÓN';
+    $('simWinPill').innerHTML = '<svg class="ui-ico xs" aria-hidden="true"><use href="#ico-bolt"/></svg> BOOST CALIBRACIÓN';
     const gap = Math.max(0, sim.calibTarget - rp);
     $('simWinDesc').innerHTML =
       'Cierra el <b>50%</b> de tu brecha (<b>' + gap + ' PC</b> hasta techo <b>' + sim.calibTarget + ' PC</b>), tope +' + (pc.accelerationMaxWinRp || 150) + ' PC. ' +
@@ -2325,9 +2477,9 @@ function renderCalculator() {
     $('calcRankSub').textContent = rp + ' PC · En la cima de Clasificatoria (Top 100 abierto)';
   }
 
-  $('rpGoalHint').textContent = needed > 0
+  $('rpGoalHint').innerHTML = needed > 0
     ? 'Meta: ' + targetLabel + ' (' + targetRp + ' PC) · Te faltan ' + needed + ' PC'
-    : '✓ Ya superaste el objetivo seleccionado (' + targetLabel + ')';
+    : '<svg class="ui-ico xs" aria-hidden="true"><use href="#ico-check"/></svg> Ya superaste el objetivo seleccionado (' + targetLabel + ')';
 
   // Badges de estado
   const minLb = (RANKED.modeConfig && RANKED.modeConfig.leaderboardMinRp) || 400;
@@ -2338,7 +2490,7 @@ function renderCalculator() {
     badges.push('<span class="calc-badge">Derrota completa: 100% (hoy -' + sim.lossRaw + ' PC)</span>');
   }
   if (rp >= minLb) {
-    badges.push('<span class="calc-badge top100">✓ Elegible para Top 100 Global</span>');
+    badges.push('<span class="calc-badge top100"><svg class="ui-ico xs" aria-hidden="true"><use href="#ico-check"/></svg> Elegible para Top 100 Global</span>');
   } else {
     badges.push('<span class="calc-badge">Faltan ' + (minLb - rp) + ' PC para Top 100 (As III)</span>');
   }
@@ -2498,7 +2650,7 @@ function syncChecklistUI() {
   });
   const prog = $('ckProgress');
   if (doneCount === inputs.length) {
-    prog.innerHTML = '<span class="ready-ok">✓ 4 / 4 — ¡Listo para entrar a Clasificatoria!</span>';
+    prog.innerHTML = '<span class="ready-ok"><svg class="ui-ico xs" aria-hidden="true"><use href="#ico-check"/></svg> 4 / 4 — ¡Listo para entrar a Clasificatoria!</span>';
   } else {
     prog.textContent = doneCount + ' / ' + inputs.length + ' verificados';
   }
@@ -2861,9 +3013,13 @@ function renderRankedSchedule(nowSec) {
   const hash = (location.hash || '').toLowerCase();
   let startTab = 'casual';
   if (hash === '#competitiva' || hash === '#ranked' || hash === '#clasificatoria') startTab = 'ranked';
+  else if (hash === '#builds' || hash.startsWith('#builds/') || hash === '#hangar' || hash === '#aviones') startTab = 'builds';
   else if (hash === '#casual') startTab = 'casual';
   else {
-    try { if (localStorage.getItem('ms_active_tab') === 'ranked') startTab = 'ranked'; } catch (e) {}
+    try {
+      const saved = localStorage.getItem('ms_active_tab');
+      if (saved === 'ranked' || saved === 'builds') startTab = saved;
+    } catch (e) {}
   }
   setTab(startTab, false);
   setInterval(render, 250);
