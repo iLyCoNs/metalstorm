@@ -168,22 +168,60 @@ SWING_WING_JETS = {"f111", "f14d", "mig23-v3", "tornado", "su22"}
 # 3) Plantillas de pistas (trackTemplates) y etiquetas oficiales de ruta
 # ----------------------------------------------------------------------------
 TRACK_LABELS = {
-    "fuselage": ("Fuselaje", "Acorazado", "Acróbata", "#3C8EC6"),
-    "engines": ("Motores", "Explosividad", "Incansable", "#9559CA"),
-    "avionics": ("Aviónica", "Ojo de halcón", "Superviviente", "#56C482"),
-    "cannons-precision": ("Cañones de precisión", "Supresor de disparos", "Tirador", "#D9B34A"),
-    "cannons-assault": ("Cañones de asalto", "Supresor de disparos", "Destripador", "#D9B34A"),
-    "cannons-precision-gun-pod": ("Contenedor cañón precisión", "Supresor de disparos", "Tirador", "#D9B34A"),
-    "cannons-assault-gun-pod": ("Contenedor cañón asalto", "Supresor de disparos", "Destripador", "#D9B34A"),
-    "cannons-assault-gun-pod-no-aimassist": ("Contenedor cañón", "Supresor de disparos", "Destripador", "#D9B34A"),
-    "missile-ar": ("Misil AR (Radar activo)", "Artillería", "Flexibilidad", "#D18148"),
-    "missile-sar": ("Misil SAR (Radar manual)", "Peleón", "Largo alcance", "#D18148"),
-    "missile-ir": ("Misil IR (Infrarrojos)", "Combate dogfight", "Saque rápido", "#E05263"),
-    "missile-br": ("Misil haz guiado (BR)", "Granizada", "Rayo", "#E07A48"),
-    "rockets": ("Cohetes", "Tormenta de fuego", "Lanzador", "#E09F3E"),
+    "fuselage": ("Fuselaje", "Acorazado", "Acróbata", "#3C8EC6", "assets/models/fuselage.glb"),
+    "engines": ("Motores", "Explosividad", "Incansable", "#9559CA", "assets/models/engines.glb"),
+    "avionics": ("Aviónica", "Ojo de halcón", "Superviviente", "#56C482", "assets/models/avionics.glb"),
+    "cannons-precision": ("Cañones de precisión", "Supresor de disparos", "Tirador", "#D9B34A", "assets/models/cannons-precision.glb"),
+    "cannons-assault": ("Cañones de asalto", "Supresor de disparos", "Destripador", "#D9B34A", "assets/models/cannons-assault.glb"),
+    "cannons-precision-gun-pod": ("Contenedor cañón precisión", "Supresor de disparos", "Tirador", "#D9B34A", "assets/models/cannons-precision.glb"),
+    "cannons-assault-gun-pod": ("Contenedor cañón asalto", "Supresor de disparos", "Destripador", "#D9B34A", "assets/models/cannons-assault.glb"),
+    "cannons-assault-gun-pod-no-aimassist": ("Contenedor cañón", "Supresor de disparos", "Destripador", "#D9B34A", "assets/models/cannons-assault.glb"),
+    "missile-ar": ("Misil AR (Radar activo)", "Artillería", "Flexibilidad", "#D18148", "assets/models/missile-radar.glb"),
+    "missile-sar": ("Misil SAR (Radar manual)", "Peleón", "Largo alcance", "#D18148", "assets/models/missile-radar.glb"),
+    "missile-ir": ("Misil IR (Infrarrojos)", "Combate dogfight", "Saque rápido", "#E05263", "assets/models/missile-ir.glb"),
+    "missile-br": ("Misil haz guiado (BR)", "Granizada", "Rayo", "#E07A48", "assets/models/missile-radar.glb"),
+    "rockets": ("Cohetes", "Tormenta de fuego", "Lanzador", "#E09F3E", "assets/models/rockets.glb"),
 }
 
-# Extraer los 13 templates exactos NVL 5-8 directamente de upgrade-track.config
+LOCATOR_LABELS = {
+    "aerodynamics": "SUPERFICIES AERODINÁMICAS",
+    "ammo": "CARGADOR / MUNICIÓN",
+    "ammunition-feed": "SISTEMA DE ALIMENTACIÓN",
+    "barrel": "CAÑÓN / ÁNIMA",
+    "bucket": "MÓDULO DE CONTROL",
+    "cables": "CABLEADO Y CONTROLADOR",
+    "compression": "COMPRESOR DE ALTA PRESIÓN",
+    "controls": "CONTROLADOR DEL SISTEMA",
+    "display": "PANTALLA TÁCTICA / HUD",
+    "drive-motor": "MOTOR DE ROTACIÓN",
+    "fueltank": "CELDAS DE COMBUSTIBLE",
+    "guidance": "MÓDULO DE GUIADO",
+    "intake": "TOMA DE AIRE / ENTRADA",
+    "motor": "MOTOR PROPULSOR",
+    "mount": "ANCLAJE ESTRUCTURAL",
+    "outlet": "TOBERA DE ESCAPE",
+    "pod": "CARCASA DEL CONTENEDOR",
+    "radar-dish": "ANTENA DE RADAR",
+    "seeker": "BUSCADOR / CABEZA GUÍA",
+    "skin": "RECUBRIMIENTO DEL FUSELAJE",
+    "structure": "ESTRUCTURA INTERNA",
+    "warhead": "OJIVA DE COMBATE",
+    "wings": "ESTRUCTURA ALAR",
+    "countermeasures": "DISPENSADOR DE BENGALAS",
+    "fins": "ALETAS DE MANIOBRA",
+    "breech": "BLOQUE DE CIERRE",
+}
+
+
+def icon_slug_path(ip: str) -> str:
+    if not ip:
+        return ""
+    base = os.path.splitext(os.path.basename(ip))[0].lower()
+    slug = re.sub(r"[^a-z0-9_-]+", "_", base).strip("_")
+    return f"assets/icons/stats/{slug}.webp"
+
+
+# Extraer los 13 templates exactos NVL 1-8 directamente de upgrade-track.config
 track_templates = {}
 for tid, tcfg in ut.items():
     if ":aircraft:" in tid:
@@ -194,17 +232,16 @@ for tid, tcfg in ut.items():
     ttype = parts[1]
     if ttype in track_templates or ttype not in TRACK_LABELS:
         continue
-    label, path_a, path_b, color = TRACK_LABELS[ttype]
-    # Usar las etiquetas exactas de loc_es si existen
+    label, path_a, path_b, color, model_glb = TRACK_LABELS[ttype]
     path_a_loc = loc.get(f"upg_track_{ttype}_path_a", path_a)
     path_b_loc = loc.get(f"upg_track_{ttype}_path_b", path_b)
     levels = {}
     for u in tcfg.get("upgrades") or []:
         lv = u.get("levelZeroBased", 0) + 1
-        if lv < 5:
-            continue
         opt = u.get("optionZeroBased", 0)
         nm = loc.get(u.get("nameKey", ""), u.get("nameKey", ""))
+        loc_id = (u.get("locator") or "").strip()
+        loc_lbl = LOCATOR_LABELS.get(loc_id, loc_id.replace("-", " ").upper() if loc_id else label.upper())
         stats = []
         for sp in u.get("statPresentationData") or []:
             sk = sp.get("statLocKey", "")
@@ -212,12 +249,14 @@ for tid, tcfg in ut.items():
             pval = sp.get("percentValue")
             fval = sp.get("flatValue")
             good_pos = bool(sp.get("arePositiveValuesBeneficial", True))
+            sico = icon_slug_path(sp.get("iconPath", ""))
             if pval is not None:
                 stats.append({
                     "key": sk,
                     "label": slabel,
                     "pct": round(pval * 100, 1),
                     "good": (pval > 0) if good_pos else (pval < 0),
+                    "icon": sico,
                 })
             elif fval is not None:
                 stats.append({
@@ -225,17 +264,26 @@ for tid, tcfg in ut.items():
                     "label": slabel,
                     "flat": round(fval, 2),
                     "good": (fval > 0) if good_pos else (fval < 0),
+                    "icon": sico,
                 })
-        levels.setdefault(str(lv), [None, None])[opt] = {
+        node_obj = {
             "name": nm,
+            "icon": icon_slug_path(u.get("iconPath", "")),
+            "locator": loc_id,
+            "locatorLabel": loc_lbl,
             "stats": stats,
         }
+        if lv <= 4:
+            levels[str(lv)] = [node_obj]
+        else:
+            levels.setdefault(str(lv), [None, None])[opt] = node_obj
     track_templates[ttype] = {
         "type": ttype,
         "label": label,
         "pathA": path_a_loc,
         "pathB": path_b_loc,
         "color": color,
+        "model": model_glb,
         "levels": levels,
     }
 

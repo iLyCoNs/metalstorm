@@ -77,8 +77,12 @@
     view: 'tier',          // 'tier' | 'catalog'
     sort: 'tier',          // 'tier' | 'hangar' | 'speed' | 'hp' | 'turn' | 'acc'
     selectedJetId: null,
+    wbTab: 'mejoras',      // 'general' | 'mejoras' | 'equipamiento'
     wbStyle: 'optimo',     // 'optimo' | 'agresivo' | ...
     wbTrack: null,         // track type currently focused
+    wbFocusLv: 5,          // 1..8 node inspected in HUD
+    wbFocusOpt: 0,         // 0=arriba, 1=abajo
+    wbWireframe: false,
     wbShowAllTracks: false,
     wbShowAllChips: false,
     customChoices: null,   // deep copy of choices if customized
@@ -199,11 +203,17 @@
     const jet = DATA.aircraft.find(a => a.id === jetId);
     if (!jet) return;
     state.selectedJetId = jet.id;
+    state.wbTab = 'mejoras';
     state.wbStyle = 'optimo';
     loadSavedIntoState(jet);
-    state.wbTrack = jet.tracks[0] ? jet.tracks[0].type : null;
+    // Abrir directamente en Motores (turbina 3D icónica) si existe, o primera rama
+    const pref = jet.tracks.find(t => t.type === 'engines') || jet.tracks[0];
+    state.wbTrack = pref ? pref.type : null;
+    const ch = getCurrentChoices(jet);
+    state.wbFocusLv = 5;
+    state.wbFocusOpt = (state.wbTrack && ch[state.wbTrack]) ? ch[state.wbTrack][0] : 0;
     syncUrlHash();
-    renderWorkbench();
+    renderWorkbench(true);
     renderRoster();
     if (scroll) {
       const wb = document.getElementById('jetWorkbench');
@@ -212,11 +222,12 @@
   }
 
   function closeWorkbench() {
+    if (window.Metalstorm3D) window.Metalstorm3D.unmount();
     state.selectedJetId = null;
     state.customChoices = null;
     state.isCustom = false;
     syncUrlHash();
-    renderWorkbench();
+    renderWorkbench(true);
     renderRoster();
   }
 
@@ -671,78 +682,317 @@
     return `<span class="wb-delta ${good ? 'pos' : 'neg'}">${r > 0 ? '+' : ''}${r}%</span>`;
   }
 
-  /* ---------- Renderizado de un tablero de rama NVL 5-8 ---------- */
-  function renderTrackBoard(jet, tr, choicesMap, reasonsMap) {
-    const tpl = DATA.trackTemplates[tr.type];
-    if (!tpl) return '';
-    const picks = choicesMap[tr.type] || [0, 0, 0, 0];
-    const reason = (reasonsMap && reasonsMap[tr.type]) || '';
-    const titleSub = tr.subName ? ` · ${tr.subName}` : '';
+  /* ---------- Dibuja líneas conectoras SVG entre los nodos NVL 1-8 ---------- */
+  function drawTreeWires(gridEl, accentColor) {
+    if (!gridEl) return;
+    const svg = gridEl.querySelector('#msTreeWires');
+    if (!svg) return;
+    const rect = gridEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
 
-    const buildNodeBtn = (lvIdx, opt) => {
-      const lv = String(5 + lvIdx);
-      const node = tpl.levels[lv] && tpl.levels[lv][opt];
-      if (!node) return '<div></div>';
-      const picked = picks[lvIdx] === opt;
+    const centerOf = (lv, opt) => {
+      const el = gridEl.querySelector(`.ms-node[data-lv="${lv}"][data-opt="${opt}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - rect.left + r.width / 2, y: r.top - rect.top + r.height / 2, picked: el.classList.contains('picked') };
+    };
+
+    const lines = [];
+    const seg = (a, b, lit) => {
+      if (!a || !b) return;
+      lines.push(`<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${lit ? accentColor : 'rgba(148,163,184,.26)'}" stroke-width="${lit ? 2.4 : 1.5}" stroke-linecap="round" opacity="${lit ? 0.92 : 0.7}"/>`);
+    };
+
+    // Línea base NVL 1 -> 2 -> 3 -> 4
+    for (let lv = 1; lv < 4; lv++) {
+      seg(centerOf(lv, 0), centerOf(lv + 1, 0), true);
+    }
+
+    // Ramificación desde NVL 4 hacia NVL 5 Arriba (0) y Abajo (1)
+    const n4 = centerOf(4, 0);
+    const n5u = centerOf(5, 0);
+    const n5d = centerOf(5, 1);
+    if (n4 && n5u && n5d) {
+      const midX = (n4.x + n5u.x) / 2;
+      const drawFork = (target) => {
+        const lit = target.picked;
+        lines.push(`<path d="M ${n4.x.toFixed(1)} ${n4.y.toFixed(1)} L ${midX.toFixed(1)} ${n4.y.toFixed(1)} L ${midX.toFixed(1)} ${target.y.toFixed(1)} L ${target.x.toFixed(1)} ${target.y.toFixed(1)}" fill="none" stroke="${lit ? accentColor : 'rgba(148,163,184,.26)'}" stroke-width="${lit ? 2.4 : 1.5}" stroke-linejoin="round" opacity="${lit ? 0.92 : 0.7}"/>`);
+      };
+      drawFork(n5d);
+      drawFork(n5u);
+    }
+
+    // Conexiones horizontales y diagonales suaves NVL 5 -> 6 -> 7 -> 8
+    for (let lv = 5; lv < 8; lv++) {
+      const u1 = centerOf(lv, 0), d1 = centerOf(lv, 1);
+      const u2 = centerOf(lv + 1, 0), d2 = centerOf(lv + 1, 1);
+      // Líneas base tenues en ambas filas
+      seg(u1, u2, false);
+      seg(d1, d2, false);
+      // Trazo brillante conectando el nodo elegido de lv con el elegido de lv+1
+      const from = (u1 && u1.picked) ? u1 : d1;
+      const to = (u2 && u2.picked) ? u2 : d2;
+      if (from && to) {
+        if (Math.abs(from.y - to.y) < 2) {
+          seg(from, to, true);
+        } else {
+          const mx = (from.x + to.x) / 2;
+          lines.push(`<path d="M ${from.x.toFixed(1)} ${from.y.toFixed(1)} L ${mx.toFixed(1)} ${from.y.toFixed(1)} L ${mx.toFixed(1)} ${to.y.toFixed(1)} L ${to.x.toFixed(1)} ${to.y.toFixed(1)}" fill="none" stroke="${accentColor}" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>`);
+        }
+      }
+    }
+
+    svg.innerHTML = lines.join('');
+  }
+
+  function copyBuildSummary(jet) {
+    const buildObj = getActiveBuildObj(jet);
+    const choicesMap = getCurrentChoices(jet);
+    const mod1 = DATA.mods[buildObj.mods[0]];
+    const mod2 = DATA.mods[buildObj.mods[1]];
+    const modAlt = DATA.mods[buildObj.altMod];
+    const styleTitle = state.isCustom
+      ? 'Personalizada'
+      : (DATA.combatStyles.find(x => x.id === state.wbStyle)?.name || 'Óptima');
+    const lines = [
+      `[BUILD] ${jet.display} — ${DATA.modes[state.mode].name} (Tier ${jet.tiers[state.mode]}) · ${styleTitle}`,
+      '',
+    ];
+    for (const tr of jet.tracks) {
+      const tpl = DATA.trackTemplates[tr.type];
+      const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+      const seq = picks.map((p, idx) => `NVL${5 + idx}: ${p === 0 ? 'Arriba' : 'Abajo'}`).join(' | ');
+      lines.push(`- ${tpl.label}: ${seq}`);
+    }
+    lines.push('');
+    lines.push(`[MODS NV.5] ${mod1 ? mod1.name : ''} + ${mod2 ? mod2.name : ''}${modAlt ? ' (Alt: ' + modAlt.name + ')' : ''}`);
+    lines.push(`[ENLACE] ${location.origin + location.pathname}#builds/${jet.id}/${state.mode}`);
+    navigator.clipboard?.writeText(lines.join('\n'))
+      .then(() => showToast('Build de ' + jet.display + ' copiada al portapapeles'))
+      .catch(() => showToast('No se pudo copiar automáticamente'));
+  }
+
+  /* ---------- Actualizadores rápidos dentro de la pestaña MEJORAS 3D ---------- */
+  function updateMejorasInspector(jet) {
+    const tr = jet.tracks.find(t => t.type === state.wbTrack) || jet.tracks[0];
+    if (!tr) return;
+    const tpl = DATA.trackTemplates[tr.type];
+    const choicesMap = getCurrentChoices(jet);
+    const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+    const lv = Math.max(1, Math.min(8, state.wbFocusLv || 5));
+    const opt = lv <= 4 ? 0 : (state.wbFocusOpt ? 1 : 0);
+    const node = tpl.levels[String(lv)] && tpl.levels[String(lv)][opt];
+    if (!node) return;
+
+    const hudTr = document.getElementById('ms3dHudTr');
+    if (hudTr) {
+      const pathTag = lv <= 4
+        ? `NVL. ${lv} · MEJORA BASE`
+        : `NVL. ${lv} · ${opt === 0 ? tpl.pathA.toUpperCase() + ' (ARRIBA)' : tpl.pathB.toUpperCase() + ' (ABAJO)'}`;
+      const isPicked = lv <= 4 || picks[lv - 5] === opt;
       const statsHtml = node.stats.map(st => {
         const valStr = typeof st.pct === 'number'
           ? `${st.pct > 0 ? '+' : ''}${st.pct}%`
           : `${st.flat > 0 ? '+' : ''}${st.flat}`;
-        return `<div class="wtb-st ${st.good ? 'good' : 'bad'}">${esc(st.label)} <b>${valStr}</b></div>`;
+        const iconHtml = st.icon ? `<img src="${esc(st.icon)}" alt="">` : '';
+        return `
+          <div class="ms3d-stat-line">
+            <span>${esc(st.label)}</span>
+            <b class="${st.good ? 'good' : 'bad'}">${valStr}</b>
+            ${iconHtml}
+          </div>`;
       }).join('');
-      return `
-        <button type="button" class="wtb-node${picked ? ' picked' : ''}" data-track="${esc(tr.type)}" data-lv="${lvIdx}" data-opt="${opt}">
-          <div class="wtb-node-top">
-            <span class="wtb-node-name">${esc(node.name)}</span>
-            <span class="wtb-check">${ico('check', 'xs')}</span>
-          </div>
-          <div class="wtb-node-stats">${statsHtml}</div>
-        </button>
+
+      const actionHtml = lv <= 4
+        ? `<span class="ms3d-status-pill base">${ico('check', 'xs')} Incluida en nivel base</span>`
+        : (isPicked
+            ? `<span class="ms3d-status-pill on">${ico('check', 'xs')} Activa en esta build</span>`
+            : `<button type="button" class="ms3d-pick-btn" id="ms3dPickBtn">Activar esta mejora</button>`);
+
+      hudTr.innerHTML = `
+        <div class="ms3d-node-kicker">${esc(pathTag)}</div>
+        <div class="ms3d-node-title">${esc(node.name)}</div>
+        <div class="ms3d-node-stats">${statsHtml}</div>
+        <div class="ms3d-node-action">${actionHtml}</div>
       `;
-    };
 
-    return `
-      <div class="wb-track-board" style="--tc:${tpl.color}">
-        <div class="wtb-title-row">
-          <div class="wtb-title">
-            <span class="wtb-color-bar"></span>
-            <span>${esc(tpl.label)}<span style="color:var(--muted);font-weight:600">${esc(titleSub)}</span></span>
-          </div>
-          <div class="wtt-arrows">
-            ${picks.map((p, idx) => `<span class="wtt-dot ${p === 0 ? 'up' : 'dn'}" title="NVL ${5 + idx}: ${p === 0 ? 'Arriba (' + tpl.pathA + ')' : 'Abajo (' + tpl.pathB + ')'}">${ico(p === 0 ? 'up' : 'down', 'xs')}</span>`).join('')}
-          </div>
-        </div>
-        ${reason ? `<div class="wtb-reason">${esc(reason)}</div>` : ''}
-        <div class="wtb-scroll">
-          <div class="wtb-grid">
-            <div></div>
-            <div class="wtb-col-hdr">NVL 5</div>
-            <div class="wtb-col-hdr">NVL 6</div>
-            <div class="wtb-col-hdr">NVL 7</div>
-            <div class="wtb-col-hdr">NVL 8</div>
+      const pickBtn = document.getElementById('ms3dPickBtn');
+      if (pickBtn) {
+        pickBtn.addEventListener('click', () => {
+          applyNodeChoice(jet, tr.type, lv - 5, opt);
+        });
+      }
+    }
 
-            <div class="wtb-row-lbl up">
-              <small>${ico('up', 'xs')} Arriba</small>
-              <strong>${esc(tpl.pathA)}</strong>
-            </div>
-            ${[0, 1, 2, 3].map(i => buildNodeBtn(i, 0)).join('')}
+    // Marcar borde blanco enfocado en el árbol
+    const treeEl = document.getElementById('msTreeGrid');
+    if (treeEl) {
+      treeEl.querySelectorAll('.ms-node').forEach(btn => {
+        const match = Number(btn.dataset.lv) === lv && Number(btn.dataset.opt) === opt;
+        btn.classList.toggle('focused', match);
+      });
+    }
 
-            <div class="wtb-row-lbl dn">
-              <small>${ico('down', 'xs')} Abajo</small>
-              <strong>${esc(tpl.pathB)}</strong>
-            </div>
-            ${[0, 1, 2, 3].map(i => buildNodeBtn(i, 1)).join('')}
-          </div>
-        </div>
-      </div>
-    `;
+    // Enfocar cámara 3D + pin HUD al componente
+    if (window.Metalstorm3D) {
+      window.Metalstorm3D.focusLocator(node.locator, node.locatorLabel);
+    }
   }
 
-  /* ---------- Renderizado completo del Workbench del Avión ---------- */
-  function renderWorkbench() {
+  function applyNodeChoice(jet, trType, lvIdx, opt) {
+    if (!state.customChoices) {
+      state.customChoices = JSON.parse(JSON.stringify(getActiveBuildObj(jet).choices));
+    }
+    state.customChoices[trType][lvIdx] = opt;
+    state.isCustom = true;
+    state.wbFocusLv = 5 + lvIdx;
+    state.wbFocusOpt = opt;
+    updateMejorasTrackUI(jet, false);
+  }
+
+  function updateMejorasTrackUI(jet, reload3d = true) {
+    const tr = jet.tracks.find(t => t.type === state.wbTrack) || jet.tracks[0];
+    if (!tr) return;
+    const tpl = DATA.trackTemplates[tr.type];
+    const buildObj = getActiveBuildObj(jet);
+    const recChoices = buildObj.choices[tr.type] || [0, 0, 0, 0];
+    const choicesMap = getCurrentChoices(jet);
+    const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+    const live = computeLiveDeltas(jet, choicesMap);
+
+    // Actualizar color accent del escenario y del dock
+    const shell = document.getElementById('ms3dShell');
+    if (shell) shell.style.setProperty('--tc', tpl.color);
+
+    // Top-left track title & subtitle
+    const tlTag = document.getElementById('ms3dTrackTag');
+    const tlSub = document.getElementById('ms3dTrackSub');
+    if (tlTag) tlTag.textContent = tpl.label;
+    if (tlSub) tlSub.textContent = tr.subName || jet.display;
+
+    // Motivo táctico de esta rama
+    const reasonEl = document.getElementById('ms3dReason');
+    if (reasonEl) {
+      const rTxt = (buildObj.reasons && buildObj.reasons[tr.type]) || '';
+      reasonEl.textContent = rTxt;
+      reasonEl.hidden = !rTxt;
+    }
+
+    // Mostrar/ocultar botones Guardar y Restaurar
+    const saveEl = document.getElementById('ms3dSaveBtn');
+    const rstEl = document.getElementById('ms3dResetBtn');
+    if (saveEl) saveEl.hidden = !state.isCustom;
+    if (rstEl) rstEl.hidden = !state.isCustom;
+
+    // Sincronizar selector de estilo
+    const stySel = document.getElementById('ms3dStyleSel');
+    if (stySel) stySel.value = state.wbStyle;
+
+    // Resaltar pestaña de sistema activa
+    document.querySelectorAll('.ms-sys-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.sysTrack === tr.type);
+    });
+
+    // Construir árbol horizontal de iconos NVL. 1 -> NVL. 8
+    const treeEl = document.getElementById('msTreeGrid');
+    if (treeEl) {
+      const nodeBtn = (lv, opt, gridCol, gridRow) => {
+        const node = tpl.levels[String(lv)] && tpl.levels[String(lv)][opt];
+        if (!node) return '';
+        const isBase = lv <= 4;
+        const isPicked = isBase || picks[lv - 5] === opt;
+        const isFocused = state.wbFocusLv === lv && state.wbFocusOpt === opt;
+        const isRec = !isBase && recChoices[lv - 5] === opt;
+        const rowStyle = isBase ? 'grid-row: 2 / span 2' : `grid-row: ${gridRow}`;
+        const pip = (isRec && !isPicked) ? '<span class="rec-pip" title="Opción recomendada para este modo"></span>' : '';
+        return `
+          <button type="button" class="ms-node${isPicked ? ' picked' : ''}${isFocused ? ' focused' : ''}"
+            style="grid-column:${gridCol};${rowStyle}"
+            data-lv="${lv}" data-opt="${opt}"
+            title="NVL ${lv}: ${esc(node.name)}">
+            ${node.icon ? `<img src="${esc(node.icon)}" alt="${esc(node.name)}">` : ''}
+            ${pip}
+          </button>`;
+      };
+
+      treeEl.innerHTML = `
+        <svg class="ms-tree-wires" id="msTreeWires" aria-hidden="true"></svg>
+        <div style="grid-column:1;grid-row:1"></div>
+        ${[1, 2, 3, 4, 5, 6, 7, 8].map((lv, i) => `<div class="ms-lv-hdr" style="grid-column:${i + 2};grid-row:1">NVL. ${lv}</div>`).join('')}
+
+        <div class="ms-path-box up" style="grid-column:1;grid-row:2">${esc(tpl.pathA)}</div>
+        <div class="ms-path-box dn" style="grid-column:1;grid-row:3">${esc(tpl.pathB)}</div>
+
+        ${[1, 2, 3, 4].map(lv => nodeBtn(lv, 0, lv + 1, 2)).join('')}
+        ${[5, 6, 7, 8].map(lv => nodeBtn(lv, 0, lv + 1, 2) + nodeBtn(lv, 1, lv + 1, 3)).join('')}
+      `;
+
+      // Bind hover (preview en HUD) + click (selecciona y enfoca)
+      treeEl.querySelectorAll('.ms-node').forEach(btn => {
+        const lv = Number(btn.dataset.lv);
+        const opt = Number(btn.dataset.opt);
+        btn.addEventListener('mouseenter', () => {
+          state.wbFocusLv = lv;
+          state.wbFocusOpt = opt;
+          updateMejorasInspector(jet);
+        });
+        btn.addEventListener('click', () => {
+          state.wbFocusLv = lv;
+          state.wbFocusOpt = opt;
+          if (lv >= 5) {
+            applyNodeChoice(jet, tr.type, lv - 5, opt);
+          } else {
+            updateMejorasInspector(jet);
+          }
+        });
+      });
+
+      requestAnimationFrame(() => drawTreeWires(treeEl, tpl.color));
+    }
+
+    // Mini barra compacta de estadísticas clave debajo del árbol
+    const miniEl = document.getElementById('msMiniStats');
+    if (miniEl) {
+      miniEl.innerHTML = `
+        <div class="ms-mini-stat-list">
+          <span class="ms-mini-stat"><span>Vida</span> ${live.hp.val} ${fmtDeltaBadge(live.hp.pct, false)}</span>
+          <span class="ms-mini-stat"><span>Vel.</span> ${live.abKmh.val} ${fmtDeltaBadge(live.abKmh.pct, false)}</span>
+          <span class="ms-mini-stat"><span>Acel.</span> ${live.abAcc.val} ${fmtDeltaBadge(live.abAcc.pct, false)}</span>
+          <span class="ms-mini-stat"><span>Giro</span> ${live.turn.val}° ${fmtDeltaBadge(live.turn.pct, false)}</span>
+          <span class="ms-mini-stat"><span>Comb.</span> ${live.fuel.val}s ${fmtDeltaBadge(live.fuel.pct, false)}</span>
+        </div>
+        <span class="wb-tree-hint">Pasa el cursor o haz clic en cada icono · Punto dorado = recomendada</span>
+      `;
+    }
+
+    // Actualizar modo pills en cabecera
+    document.querySelectorAll('.wb-mpill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.wbMode === state.mode);
+    });
+
+    // Actualizar inspector HUD y escena Three.js
+    const focusLv = Math.max(1, Math.min(8, state.wbFocusLv || 5));
+    const focusOpt = focusLv <= 4 ? 0 : (state.wbFocusOpt ? 1 : 0);
+    const focusNode = tpl.levels[String(focusLv)] && tpl.levels[String(focusLv)][focusOpt];
+
+    updateMejorasInspector(jet);
+    if (reload3d && window.Metalstorm3D && tpl.model) {
+      window.Metalstorm3D.setTrack(
+        tpl.model,
+        tpl.color,
+        focusNode ? focusNode.locator : 'default',
+        focusNode ? focusNode.locatorLabel : tpl.label.toUpperCase()
+      );
+    }
+  }
+
+  /* ---------- Renderizado del Workbench en 3 subpestañas limpias ---------- */
+  function renderWorkbench(forceRebuild = false) {
     const wb = document.getElementById('jetWorkbench');
     if (!wb) return;
     if (!state.selectedJetId) {
+      if (window.Metalstorm3D) window.Metalstorm3D.unmount();
       wb.hidden = true;
       wb.innerHTML = '';
       return;
@@ -754,317 +1004,289 @@
     }
     wb.hidden = false;
 
-    const role = DATA.roles[jet.role];
-    const buildObj = getActiveBuildObj(jet);
-    const choicesMap = getCurrentChoices(jet);
-    const live = computeLiveDeltas(jet, choicesMap);
     const activeTrackType = state.wbTrack && jet.tracks.some(t => t.type === state.wbTrack)
       ? state.wbTrack
       : (jet.tracks[0] ? jet.tracks[0].type : null);
     state.wbTrack = activeTrackType;
 
-    const mod1 = DATA.mods[buildObj.mods[0]];
-    const mod2 = DATA.mods[buildObj.mods[1]];
-    const modAlt = DATA.mods[buildObj.altMod];
+    // Fast-path sin destruir el canvas Three.js cuando ya estamos en MEJORAS del mismo avión
+    if (!forceRebuild && state.wbTab === 'mejoras' && wb.dataset.renderedJet === jet.id && wb.dataset.renderedTab === 'mejoras' && document.getElementById('ms3dCanvas')) {
+      updateMejorasTrackUI(jet, true);
+      return;
+    }
 
-    const saNote = state.mode === 'SA' && SA_ROLE_BADGE[jet.saRole]
-      ? ` <span class="jc-sa-tag ${SA_ROLE_BADGE[jet.saRole].cls}" style="position:static;margin-left:6px;vertical-align:middle">${ico(SA_ROLE_BADGE[jet.saRole].ico, 'xs')} ${esc(SA_ROLE_BADGE[jet.saRole].text)}</span>`
-      : '';
+    if (state.wbTab !== 'mejoras' && window.Metalstorm3D) {
+      window.Metalstorm3D.unmount();
+    }
 
-    const renderModCard = (mod, slotLabel, isAlt = false) => {
-      if (!mod) return '';
-      return `
-        <div class="wb-mod-card${isAlt ? ' alt' : ''}">
-          <img src="${esc(mod.img)}" alt="${esc(mod.name)}">
-          <div class="wb-mod-meta">
-            <div class="wb-mod-title">
-              <span class="wb-mod-slot">${esc(slotLabel)}</span>
-              <span>${esc(mod.name)}</span>
-            </div>
-            <div class="wb-mod-short">${esc(mod.short)}</div>
-            <div class="wb-mod-desc">${esc(mod.desc)}</div>
-          </div>
+    wb.dataset.renderedJet = jet.id;
+    wb.dataset.renderedTab = state.wbTab;
+
+    const role = DATA.roles[jet.role];
+    const buildObj = getActiveBuildObj(jet);
+    const choicesMap = getCurrentChoices(jet);
+    const live = computeLiveDeltas(jet, choicesMap);
+
+    // Cabecera común ultra-limpia estilo Metalstorm (Volver + Nombre + 3 subpestañas + Modos + Acciones)
+    const navHtml = `
+      <div class="wb-nav-row">
+        <div class="wb-jet-crumb">
+          <button type="button" class="wb-back" id="wbCloseBtn">${ico('back', 'sm')} Tier List</button>
+          <span class="wb-crumb-title">${esc(jet.display)}</span>
+          <span class="jc-role" style="color:${role.color}">${esc(role.short)}</span>
+          <span class="jc-hangar">H${jet.hangar}</span>
         </div>
-      `;
-    };
 
-    const weaponsHtml = jet.weapons.map(w => {
-      if (w.kind === 'gun') {
-        return `
-          <div class="wb-weapon-row">
-            <strong>${w.count > 1 ? w.count + '× ' : ''}${esc(w.name)} <span style="color:var(--muted);font-weight:600">(${esc(w.cat)})</span></strong>
-            <span class="wb-weapon-stats">${w.dps} DPS base · Retícula ${w.rangeM} m</span>
-          </div>`;
-      }
-      if (w.kind === 'rocket') {
-        return `
-          <div class="wb-weapon-row">
-            <strong>${w.count}× ${esc(w.name)}</strong>
-            <span class="wb-weapon-stats">Daño ${w.dmg} · Cohetes</span>
-          </div>`;
-      }
-      return `
-        <div class="wb-weapon-row">
-          <strong>${w.count}× ${esc(w.name)}</strong>
-          <span class="wb-weapon-stats">Daño ${w.dmg} · ${w.rangeKm} km · Fij. ${w.lock}s · Giro ${w.turn}°/s</span>
-        </div>`;
-    }).join('');
+        <div class="wb-subtabs" role="tablist" aria-label="Vistas del avión">
+          <button type="button" class="wb-subtab${state.wbTab === 'general' ? ' active' : ''}" data-wb-tab="general">Vista General</button>
+          <button type="button" class="wb-subtab${state.wbTab === 'mejoras' ? ' active' : ''}" data-wb-tab="mejoras">Mejoras 3D</button>
+          <button type="button" class="wb-subtab${state.wbTab === 'equipamiento' ? ' active' : ''}" data-wb-tab="equipamiento">Equipamiento</button>
+        </div>
 
-    const tracksToRender = state.wbShowAllTracks
-      ? jet.tracks
-      : jet.tracks.filter(t => t.type === activeTrackType);
-
-    wb.innerHTML = `
-      <div class="wb-topbar">
-        <button type="button" class="wb-back" id="wbCloseBtn">${ico('back', 'sm')} Volver a la Tier List</button>
         <div class="wb-actions">
-          <button type="button" class="wb-btn${ownedJets.has(jet.id) ? ' owned' : ''}" id="wbOwnBtn">${ico('bookmark', 'sm')} ${ownedJets.has(jet.id) ? 'En Mi Hangar' : 'Añadir a Mi Hangar'}</button>
-          ${state.isCustom ? `<button type="button" class="wb-btn primary" id="wbSaveBtn">${ico('save', 'sm')} Guardar build</button>` : ''}
-          ${state.isCustom ? `<button type="button" class="wb-btn" id="wbResetBtn">${ico('reset', 'sm')} Restaurar recomendada</button>` : ''}
-          <button type="button" class="wb-btn" id="wbCopyLinkBtn">${ico('link', 'sm')} Copiar enlace</button>
-          <button type="button" class="wb-btn primary" id="wbCopyTextBtn">${ico('copy', 'sm')} Copiar Build</button>
-        </div>
-      </div>
-
-      <div class="wb-hero">
-        <div class="wb-visual">
-          <div class="wb-visual-top">
-            <span class="jc-role" style="color:${role.color}">${esc(role.name)}</span>
-            <span class="jc-hangar">Hangar ${jet.hangar}</span>
-          </div>
-          <img src="${esc(jet.img)}" alt="${esc(jet.display)}">
-          <div class="wb-traits">
-            ${jet.traitInfo.length
-              ? jet.traitInfo.map(t => `<span class="wb-trait" title="${esc(t.desc)}">${ico('diamond', 'xs')} ${esc(t.name)}</span>`).join('')
-              : '<span class="jc-hangar">Sin rasgos especiales</span>'}
-          </div>
-        </div>
-
-        <div class="wb-info">
-          <div class="wb-title-row">
-            <h3>${esc(jet.display)}</h3>
-            <span class="wb-arch">${esc(jet.archetype)}${saNote}</span>
-          </div>
-
-          <div class="wb-tier-matrix">
+          <div class="wb-mode-strip">
             ${['OP', 'CME', 'SA'].map(mid => {
               const t = jet.tiers[mid];
               const tm = TIER_META[t] || TIER_META.B;
-              const isBest = jet.bestModes.includes(mid);
-              return `
-                <button type="button" class="wb-tm-btn${state.mode === mid ? ' active' : ''}" data-wb-mode="${mid}">
-                  <div class="wb-tm-left">
-                    <img src="${esc(DATA.modes[mid].icon)}" alt="">
-                    <div>
-                      <div class="wb-tm-label">${esc(DATA.modes[mid].short)}</div>
-                      <div class="wb-tm-best">${isBest ? ico('star', 'xs') + ' Mejor modo' : DATA.modes[mid].name.split(' ')[0]}</div>
-                    </div>
-                  </div>
-                  <span class="b-tier-badge ${tm.cls}">${esc(t)}</span>
-                </button>`;
+              return `<button type="button" class="wb-mpill${state.mode === mid ? ' active' : ''}" data-wb-mode="${mid}">${mid} <span class="b-tier-badge ${tm.cls}">${esc(t)}</span></button>`;
             }).join('')}
           </div>
-
-          <div class="wb-note-box">
-            <strong>Análisis en ${esc(DATA.modes[state.mode].name)} (Tier ${esc(jet.tiers[state.mode])}):</strong>
-            ${esc(jet.notes[state.mode])}
-          </div>
-
-          <div class="wb-style-bar">
-            <span class="b-flabel">Perfil de Build:</span>
-            ${DATA.combatStyles.map(cs => `
-              <button type="button" class="wb-style-pill${state.wbStyle === cs.id && !state.isCustom ? ' active' : ''}" data-wb-style="${cs.id}" title="${esc(cs.desc)}">
-                ${ico(STYLE_ICON_IDS[cs.id] || 'star', 'sm')} ${esc(cs.name)}
-              </button>
-            `).join('')}
-            ${state.isCustom ? `<span class="wb-custom-tag">${ico('edit', 'xs')} Personalizada</span>` : ''}
-          </div>
-        </div>
-      </div>
-
-      <!-- Estadísticas en vivo (Base -> Build) -->
-      <div class="wb-stats-panel">
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Vida base → Build</span>
-          <div class="wb-stat-val">${live.hp.val} ${fmtDeltaBadge(live.hp.pct, false)}</div>
-          <span class="wb-stat-base">Base: ${live.hp.base} HP</span>
-        </div>
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Vel. Punta Quemador</span>
-          <div class="wb-stat-val">${live.abKmh.val} ${fmtDeltaBadge(live.abKmh.pct, false)}</div>
-          <span class="wb-stat-base">Base: ${live.abKmh.base} km/h</span>
-        </div>
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Acel. Quemador</span>
-          <div class="wb-stat-val">${live.abAcc.val} ${fmtDeltaBadge(live.abAcc.pct, false)}</div>
-          <span class="wb-stat-base">Base: ${live.abAcc.base} m/s²</span>
-        </div>
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Índice de Giro</span>
-          <div class="wb-stat-val">${live.turn.val}° ${fmtDeltaBadge(live.turn.pct, false)}</div>
-          <span class="wb-stat-base">Base: ${live.turn.base}°/s</span>
-        </div>
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Combustible</span>
-          <div class="wb-stat-val">${live.fuel.val}s ${fmtDeltaBadge(live.fuel.pct, false)}</div>
-          <span class="wb-stat-base">Base: ${live.fuel.base} s</span>
-        </div>
-        <div class="wb-stat-card">
-          <span class="wb-stat-label">Reg. Combustible</span>
-          <div class="wb-stat-val">${live.fuelReg.val}s ${fmtDeltaBadge(live.fuelReg.pct, true)}</div>
-          <span class="wb-stat-base">Base: ${live.fuelReg.base} s</span>
-        </div>
-      </div>
-
-      ${live.chips.length ? (() => {
-        const limit = 8;
-        const shown = state.wbShowAllChips ? live.chips : live.chips.slice(0, limit);
-        const rest = live.chips.length - limit;
-        return `
-          <div class="wb-bonus-strip">
-            ${shown.map(c => `<span class="wb-bonus-chip ${c.good ? 'good' : 'bad'}">${esc(c.text)}</span>`).join('')}
-            ${rest > 0 ? `<button type="button" class="wb-bonus-chip" id="wbToggleChips" style="cursor:pointer;color:#bae6fd;border-color:rgba(56,189,248,.4);display:inline-flex;align-items:center;gap:4px">${state.wbShowAllChips ? ico('up', 'xs') + ' Ocultar detalle' : '+ ' + rest + ' modificadores más'}</button>` : ''}
-          </div>
-        `;
-      })() : ''}
-
-      <!-- Árbol interactivo de ramas NVL 5-8 -->
-      <div class="wb-tree-section">
-        <div class="wb-tree-head">
-          <div>
-            <h4>Rama de Habilidades NVL 5 – 8 (interactiva)</h4>
-            <div class="wb-tree-hint">Haz clic en cualquier nodo Arriba / Abajo para probar ajustes en vivo sobre las estadísticas.</div>
-          </div>
-          <button type="button" class="wb-btn" id="wbToggleAllTracks">
-            ${state.wbShowAllTracks ? ico('single', 'sm') + ' Ver de una en una' : ico('grid', 'sm') + ' Desplegar todas las ramas (' + jet.tracks.length + ')'}
-          </button>
-        </div>
-
-        <div class="wb-track-tabs">
-          ${jet.tracks.map(tr => {
-            const tpl = DATA.trackTemplates[tr.type];
-            const picks = choicesMap[tr.type] || [0, 0, 0, 0];
-            const isAct = !state.wbShowAllTracks && tr.type === activeTrackType;
-            return `
-              <button type="button" class="wb-track-tab${isAct ? ' active' : ''}" data-select-track="${esc(tr.type)}" style="--tc:${tpl.color}">
-                <span class="wtt-name">${esc(tpl.label)}</span>
-                ${tr.subName ? `<span class="wtt-sub">${esc(tr.subName)}</span>` : ''}
-                <div class="wtt-arrows">
-                  ${picks.map(p => `<span class="wtt-dot ${p === 0 ? 'up' : 'dn'}">${ico(p === 0 ? 'up' : 'down', 'xs')}</span>`).join('')}
-                </div>
-              </button>
-            `;
-          }).join('')}
-        </div>
-
-        ${tracksToRender.map(tr => renderTrackBoard(jet, tr, choicesMap, buildObj.reasons)).join('')}
-      </div>
-
-      <!-- Equipamiento (Mods Nv. 5) + Habilidades y Armamento -->
-      <div class="wb-bottom-grid">
-        <div class="wb-panel">
-          <h4>Equipamiento Recomendado (Mods Nv. 5)</h4>
-          ${renderModCard(mod1, 'Ranura 1')}
-          ${renderModCard(mod2, 'Ranura 2')}
-          ${renderModCard(modAlt, 'Alternativa', true)}
-        </div>
-
-        <div class="wb-panel">
-          <h4>Habilidades y Armamento</h4>
-          ${jet.active ? `
-            <div class="wb-ab-card">
-              <div class="wb-ab-head">
-                <span class="wb-ab-tag act">Activa</span>
-                <span class="wb-ab-name">${esc(jet.active.name)}</span>
-              </div>
-              <p class="wb-ab-desc">${esc(jet.active.desc)}</p>
-            </div>
-          ` : ''}
-          ${jet.passive ? `
-            <div class="wb-ab-card">
-              <div class="wb-ab-head">
-                <span class="wb-ab-tag pas">Pasiva</span>
-                <span class="wb-ab-name">${esc(jet.passive.name)}</span>
-              </div>
-              <p class="wb-ab-desc">${esc(jet.passive.desc)}</p>
-            </div>
-          ` : ''}
-          <div class="wb-weapons">${weaponsHtml}</div>
+          <button type="button" class="wb-btn${ownedJets.has(jet.id) ? ' owned' : ''}" id="wbOwnBtn" title="Gestionar en Mi Hangar">${ico('bookmark', 'sm')}</button>
+          <button type="button" class="wb-btn" id="wbCopyLinkBtn" title="Copiar enlace directo">${ico('link', 'sm')}</button>
+          <button type="button" class="wb-btn primary" id="wbCopyTextBtn">${ico('copy', 'sm')} Copiar</button>
         </div>
       </div>
     `;
 
-    // Bind Workbench events
+    let bodyHtml = '';
+
+    if (state.wbTab === 'mejoras') {
+      const tr = jet.tracks.find(t => t.type === activeTrackType) || jet.tracks[0];
+      const tpl = DATA.trackTemplates[tr.type];
+      bodyHtml = `
+        <div class="ms3d-shell" id="ms3dShell" style="--tc:${tpl.color}">
+          <div class="ms3d-stage">
+            <div class="ms3d-canvas" id="ms3dCanvas"></div>
+
+            <!-- Línea y punto guía proyectados desde el componente 3D -->
+            <svg class="ms3d-svg-overlay" aria-hidden="true">
+              <line id="ms3dLeaderLine" x1="0" y1="0" x2="0" y2="0" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>
+              <circle id="ms3dPinDot" cx="-20" cy="-20" r="4" fill="#fff" stroke="rgba(8,14,22,.85)" stroke-width="2"/>
+            </svg>
+            <div class="ms3d-pin" id="ms3dPin" hidden><span></span></div>
+
+            <!-- HUD Superior Izquierdo -->
+            <div class="ms3d-hud-tl">
+              <div class="ms3d-track-tag" id="ms3dTrackTag">${esc(tpl.label)}</div>
+              <div class="ms3d-track-sub" id="ms3dTrackSub">${esc(tr.subName || jet.display)}</div>
+              <div class="ms3d-controls-row">
+                <select class="ms3d-mini-sel" id="ms3dStyleSel" aria-label="Perfil de combate">
+                  ${DATA.combatStyles.map(cs => `<option value="${cs.id}"${state.wbStyle === cs.id ? ' selected' : ''}>Perfil: ${esc(cs.name)}</option>`).join('')}
+                </select>
+                <button type="button" class="ms3d-mini-btn${state.wbWireframe ? ' active' : ''}" id="ms3dWireBtn" title="Alternar vista de malla CAD">CAD</button>
+                <button type="button" class="ms3d-mini-btn" id="ms3dSaveBtn" ${state.isCustom ? '' : 'hidden'}>${ico('save', 'xs')} Guardar</button>
+                <button type="button" class="ms3d-mini-btn" id="ms3dResetBtn" ${state.isCustom ? '' : 'hidden'}>${ico('reset', 'xs')} Óptima</button>
+              </div>
+            </div>
+
+            <!-- HUD Superior Derecho: Inspector de 1 solo nodo -->
+            <div class="ms3d-hud-tr" id="ms3dHudTr"></div>
+
+            <!-- HUD Inferior: Nota corta de esta rama + pista 3D -->
+            <div class="ms3d-hud-bl">
+              <div class="ms3d-reason-bar" id="ms3dReason"></div>
+              <span class="ms3d-drag-hint">Arrastra para rotar 3D · Rueda zoom</span>
+            </div>
+          </div>
+
+          <!-- Dock Inferior estilo Metalstorm: Pestañas + Árbol Horizontal NVL. 1 -> 8 -->
+          <div class="ms3d-dock">
+            <div class="ms-sys-tabs" role="tablist" aria-label="Sistemas de mejora">
+              ${jet.tracks.map(t => {
+                const tt = DATA.trackTemplates[t.type];
+                const shortName = t.type.startsWith('cannons') ? 'Cañones'
+                  : t.type === 'missile-ar' ? 'Misil AR'
+                  : t.type === 'missile-sar' ? 'Misil SAR'
+                  : t.type === 'missile-ir' ? 'Misil IR'
+                  : t.type === 'missile-br' ? 'Misil BR'
+                  : tt.label;
+                return `
+                  <button type="button" class="ms-sys-tab${t.type === activeTrackType ? ' active' : ''}" data-sys-track="${esc(t.type)}" style="--tc:${tt.color}">
+                    <span class="sys-dot"></span>
+                    <span>${esc(shortName)}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+
+            <div class="ms-tree-scroll">
+              <div class="ms-tree-grid" id="msTreeGrid"></div>
+            </div>
+
+            <div class="ms-mini-stats" id="msMiniStats"></div>
+          </div>
+        </div>
+      `;
+    } else if (state.wbTab === 'general') {
+      const saNote = state.mode === 'SA' && SA_ROLE_BADGE[jet.saRole]
+        ? ` <span class="jc-sa-tag ${SA_ROLE_BADGE[jet.saRole].cls}" style="position:static;margin-left:6px;vertical-align:middle">${ico(SA_ROLE_BADGE[jet.saRole].ico, 'xs')} ${esc(SA_ROLE_BADGE[jet.saRole].text)}</span>`
+        : '';
+
+      bodyHtml = `
+        <div class="wb-hero">
+          <div class="wb-visual">
+            <div class="wb-visual-top">
+              <span class="jc-role" style="color:${role.color}">${esc(role.name)}</span>
+              <span class="jc-hangar">Hangar ${jet.hangar}</span>
+            </div>
+            <img src="${esc(jet.img)}" alt="${esc(jet.display)}">
+            <div class="wb-traits">
+              ${jet.traitInfo.length
+                ? jet.traitInfo.map(t => `<span class="wb-trait" title="${esc(t.desc)}">${ico('diamond', 'xs')} ${esc(t.name)}</span>`).join('')
+                : '<span class="jc-hangar">Sin rasgos especiales</span>'}
+            </div>
+          </div>
+
+          <div class="wb-info">
+            <div class="wb-title-row">
+              <h3>${esc(jet.display)}</h3>
+              <span class="wb-arch">${esc(jet.archetype)}${saNote}</span>
+            </div>
+
+            <div class="wb-tier-matrix">
+              ${['OP', 'CME', 'SA'].map(mid => {
+                const t = jet.tiers[mid];
+                const tm = TIER_META[t] || TIER_META.B;
+                const isBest = jet.bestModes.includes(mid);
+                return `
+                  <button type="button" class="wb-tm-btn${state.mode === mid ? ' active' : ''}" data-wb-mode="${mid}">
+                    <div class="wb-tm-left">
+                      <img src="${esc(DATA.modes[mid].icon)}" alt="">
+                      <div>
+                        <div class="wb-tm-label">${esc(DATA.modes[mid].short)}</div>
+                        <div class="wb-tm-best">${isBest ? ico('star', 'xs') + ' Mejor modo' : DATA.modes[mid].name.split(' ')[0]}</div>
+                      </div>
+                    </div>
+                    <span class="b-tier-badge ${tm.cls}">${esc(t)}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+
+            <div class="wb-note-box">
+              <strong>Análisis en ${esc(DATA.modes[state.mode].name)} (Tier ${esc(jet.tiers[state.mode])}):</strong>
+              ${esc(jet.notes[state.mode])}
+            </div>
+
+            <div class="wb-quick-routes">
+              ${jet.tracks.map(tr => {
+                const tpl = DATA.trackTemplates[tr.type];
+                const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+                return `
+                  <button type="button" class="wb-qr-btn" data-jump-track="${esc(tr.type)}" style="--tc:${tpl.color}">
+                    <strong style="font-size:12px">${esc(tpl.label)}</strong>
+                    <div class="wtt-arrows">
+                      ${picks.map(p => `<span class="wtt-dot ${p === 0 ? 'up' : 'dn'}">${ico(p === 0 ? 'up' : 'down', 'xs')}</span>`).join('')}
+                    </div>
+                    <small>Abrir en 3D</small>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="wb-stats-panel">
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Vida base → Build</span>
+            <div class="wb-stat-val">${live.hp.val} ${fmtDeltaBadge(live.hp.pct, false)}</div>
+            <span class="wb-stat-base">Base: ${live.hp.base} HP</span>
+          </div>
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Vel. Punta Quemador</span>
+            <div class="wb-stat-val">${live.abKmh.val} ${fmtDeltaBadge(live.abKmh.pct, false)}</div>
+            <span class="wb-stat-base">Base: ${live.abKmh.base} km/h</span>
+          </div>
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Acel. Quemador</span>
+            <div class="wb-stat-val">${live.abAcc.val} ${fmtDeltaBadge(live.abAcc.pct, false)}</div>
+            <span class="wb-stat-base">Base: ${live.abAcc.base} m/s²</span>
+          </div>
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Índice de Giro</span>
+            <div class="wb-stat-val">${live.turn.val}° ${fmtDeltaBadge(live.turn.pct, false)}</div>
+            <span class="wb-stat-base">Base: ${live.turn.base}°/s</span>
+          </div>
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Combustible</span>
+            <div class="wb-stat-val">${live.fuel.val}s ${fmtDeltaBadge(live.fuel.pct, false)}</div>
+            <span class="wb-stat-base">Base: ${live.fuel.base} s</span>
+          </div>
+          <div class="wb-stat-card">
+            <span class="wb-stat-label">Reg. Combustible</span>
+            <div class="wb-stat-val">${live.fuelReg.val}s ${fmtDeltaBadge(live.fuelReg.pct, true)}</div>
+            <span class="wb-stat-base">Base: ${live.fuelReg.base} s</span>
+          </div>
+        </div>
+      `;
+    } else {
+      // EQUIPAMIENTO (Mods Nv. 5 + Habilidades + Armamento)
+      const mod1 = DATA.mods[buildObj.mods[0]];
+      const mod2 = DATA.mods[buildObj.mods[1]];
+      const modAlt = DATA.mods[buildObj.altMod];
+      const renderModCard = (mod, slotLabel, isAlt = false) => {
+        if (!mod) return '';
+        return `
+          <div class="wb-mod-card${isAlt ? ' alt' : ''}">
+            <img src="${esc(mod.img)}" alt="${esc(mod.name)}">
+            <div class="wb-mod-meta">
+              <div class="wb-mod-title">
+                <span class="wb-mod-slot">${esc(slotLabel)}</span>
+                <span>${esc(mod.name)}</span>
+              </div>
+              <div class="wb-mod-short">${esc(mod.short)}</div>
+              <div class="wb-mod-desc">${esc(mod.desc)}</div>
+            </div>
+          </div>`;
+      };
+      const weaponsHtml = jet.weapons.map(w => {
+        if (w.kind === 'gun') {
+          return `<div class="wb-weapon-row"><strong>${w.count > 1 ? w.count + '× ' : ''}${esc(w.name)} <span style="color:var(--muted);font-weight:600">(${esc(w.cat)})</span></strong><span class="wb-weapon-stats">${w.dps} DPS base · Retícula ${w.rangeM} m</span></div>`;
+        }
+        if (w.kind === 'rocket') {
+          return `<div class="wb-weapon-row"><strong>${w.count}× ${esc(w.name)}</strong><span class="wb-weapon-stats">Daño ${w.dmg} · Cohetes</span></div>`;
+        }
+        return `<div class="wb-weapon-row"><strong>${w.count}× ${esc(w.name)}</strong><span class="wb-weapon-stats">Daño ${w.dmg} · ${w.rangeKm} km · Fij. ${w.lock}s · Giro ${w.turn}°/s</span></div>`;
+      }).join('');
+
+      bodyHtml = `
+        <div class="wb-bottom-grid">
+          <div class="wb-panel">
+            <h4>Equipamiento Recomendado · ${esc(DATA.modes[state.mode].name)} (Mods Nv. 5)</h4>
+            ${renderModCard(mod1, 'Ranura 1')}
+            ${renderModCard(mod2, 'Ranura 2')}
+            ${renderModCard(modAlt, 'Alternativa', true)}
+          </div>
+          <div class="wb-panel">
+            <h4>Habilidades y Armamento</h4>
+            ${jet.active ? `<div class="wb-ab-card"><div class="wb-ab-head"><span class="wb-ab-tag act">Activa</span><span class="wb-ab-name">${esc(jet.active.name)}</span></div><p class="wb-ab-desc">${esc(jet.active.desc)}</p></div>` : ''}
+            ${jet.passive ? `<div class="wb-ab-card"><div class="wb-ab-head"><span class="wb-ab-tag pas">Pasiva</span><span class="wb-ab-name">${esc(jet.passive.name)}</span></div><p class="wb-ab-desc">${esc(jet.passive.desc)}</p></div>` : ''}
+            <div class="wb-weapons">${weaponsHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    wb.innerHTML = navHtml + bodyHtml;
+
+    // Eventos comunes de cabecera
     document.getElementById('wbCloseBtn').addEventListener('click', closeWorkbench);
 
-    const wbOwnBtn = document.getElementById('wbOwnBtn');
-    if (wbOwnBtn) {
-      wbOwnBtn.addEventListener('click', () => {
-        toggleOwnedJet(jet.id);
-        showToast(ownedJets.has(jet.id) ? jet.display + ' añadido a Mi Hangar' : jet.display + ' quitado de Mi Hangar');
+    wb.querySelectorAll('.wb-subtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.wbTab = btn.dataset.wbTab;
+        renderWorkbench(true);
       });
-    }
-
-    const saveBtn = document.getElementById('wbSaveBtn');
-    if (saveBtn) {
-      saveBtn.addEventListener('click', () => {
-        savedBuilds[savedKey(jet.id, state.mode)] = JSON.parse(JSON.stringify(choicesMap));
-        saveSavedBuilds(savedBuilds);
-        if (!ownedJets.has(jet.id)) {
-          ownedJets.add(jet.id);
-          saveOwnedSet(ownedJets);
-          updateHangarPillCount();
-        }
-        renderRoster();
-        renderWorkbench();
-        showToast('Build guardada para ' + jet.display + ' (' + DATA.modes[state.mode].short + ')');
-      });
-    }
-
-    const resetBtn = document.getElementById('wbResetBtn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        delete savedBuilds[savedKey(jet.id, state.mode)];
-        saveSavedBuilds(savedBuilds);
-        state.customChoices = null;
-        state.isCustom = false;
-        renderRoster();
-        renderWorkbench();
-        showToast('Build recomendada restaurada');
-      });
-    }
-
-    document.getElementById('wbCopyLinkBtn').addEventListener('click', () => {
-      const url = location.origin + location.pathname + `#builds/${jet.id}/${state.mode}`;
-      navigator.clipboard?.writeText(url)
-        .then(() => showToast('Enlace de ' + jet.display + ' copiado'))
-        .catch(() => showToast(url));
     });
 
-    document.getElementById('wbCopyTextBtn').addEventListener('click', () => {
-      const styleTitle = state.isCustom
-        ? 'Personalizada'
-        : (DATA.combatStyles.find(x => x.id === state.wbStyle)?.name || 'Óptima');
-      const lines = [
-        `[BUILD] ${jet.display} — ${DATA.modes[state.mode].name} (Tier ${jet.tiers[state.mode]}) · ${styleTitle}`,
-        '',
-      ];
-      for (const tr of jet.tracks) {
-        const tpl = DATA.trackTemplates[tr.type];
-        const picks = choicesMap[tr.type] || [0, 0, 0, 0];
-        const seq = picks.map((p, idx) => `NVL${5 + idx}: ${p === 0 ? 'Arriba' : 'Abajo'}`).join(' | ');
-        lines.push(`- ${tpl.label}: ${seq}`);
-      }
-      lines.push('');
-      lines.push(`[MODS NV.5] ${mod1 ? mod1.name : ''} + ${mod2 ? mod2.name : ''}${modAlt ? ' (Alt: ' + modAlt.name + ')' : ''}`);
-      lines.push(`[ENLACE] ${location.origin + location.pathname}#builds/${jet.id}/${state.mode}`);
-      const txt = lines.join('\n');
-      navigator.clipboard?.writeText(txt)
-        .then(() => showToast('Build de ' + jet.display + ' copiada al portapapeles'))
-        .catch(() => showToast('No se pudo copiar automáticamente'));
-    });
-
-    wb.querySelectorAll('.wb-tm-btn').forEach(btn => {
+    wb.querySelectorAll('[data-wb-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.wbMode;
         state.wbStyle = 'optimo';
@@ -1074,50 +1296,122 @@
       });
     });
 
-    wb.querySelectorAll('.wb-style-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.wbStyle = btn.dataset.wbStyle;
-        state.customChoices = null;
-        state.isCustom = false;
-        renderWorkbench();
+    document.getElementById('wbOwnBtn').addEventListener('click', () => {
+      toggleOwnedJet(jet.id);
+      showToast(ownedJets.has(jet.id) ? jet.display + ' añadido a Mi Hangar' : jet.display + ' quitado de Mi Hangar');
+    });
+
+    document.getElementById('wbCopyLinkBtn').addEventListener('click', () => {
+      const url = location.origin + location.pathname + `#builds/${jet.id}/${state.mode}`;
+      navigator.clipboard?.writeText(url)
+        .then(() => showToast('Enlace de ' + jet.display + ' copiado'))
+        .catch(() => showToast(url));
+    });
+
+    document.getElementById('wbCopyTextBtn').addEventListener('click', () => copyBuildSummary(jet));
+
+    // Eventos específicos según subpestaña
+    if (state.wbTab === 'mejoras') {
+      const canvasHost = document.getElementById('ms3dCanvas');
+      if (canvasHost && window.Metalstorm3D) {
+        window.Metalstorm3D.mount(canvasHost);
+        window.Metalstorm3D.setWireframe(state.wbWireframe);
+      }
+
+      wb.querySelectorAll('.ms-sys-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.wbTrack = btn.dataset.sysTrack;
+          const ch = getCurrentChoices(jet);
+          state.wbFocusLv = 5;
+          state.wbFocusOpt = (ch[state.wbTrack] && ch[state.wbTrack][0]) ? 1 : 0;
+          updateMejorasTrackUI(jet, true);
+        });
       });
-    });
 
-    document.getElementById('wbToggleAllTracks').addEventListener('click', () => {
-      state.wbShowAllTracks = !state.wbShowAllTracks;
-      renderWorkbench();
-    });
+      const stySel = document.getElementById('ms3dStyleSel');
+      if (stySel) {
+        stySel.addEventListener('change', () => {
+          state.wbStyle = stySel.value;
+          state.customChoices = null;
+          state.isCustom = false;
+          const ch = getCurrentChoices(jet);
+          state.wbFocusLv = 5;
+          state.wbFocusOpt = (ch[state.wbTrack] && ch[state.wbTrack][0]) ? 1 : 0;
+          updateMejorasTrackUI(jet, false);
+        });
+      }
 
-    const chipsBtn = document.getElementById('wbToggleChips');
-    if (chipsBtn) {
-      chipsBtn.addEventListener('click', () => {
-        state.wbShowAllChips = !state.wbShowAllChips;
-        renderWorkbench();
+      const wireBtn = document.getElementById('ms3dWireBtn');
+      if (wireBtn) {
+        wireBtn.addEventListener('click', () => {
+          state.wbWireframe = !state.wbWireframe;
+          wireBtn.classList.toggle('active', state.wbWireframe);
+          if (window.Metalstorm3D) window.Metalstorm3D.setWireframe(state.wbWireframe);
+        });
+      }
+
+      const saveBtn = document.getElementById('ms3dSaveBtn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+          savedBuilds[savedKey(jet.id, state.mode)] = JSON.parse(JSON.stringify(getCurrentChoices(jet)));
+          saveSavedBuilds(savedBuilds);
+          if (!ownedJets.has(jet.id)) {
+            ownedJets.add(jet.id);
+            saveOwnedSet(ownedJets);
+            updateHangarPillCount();
+          }
+          renderRoster();
+          showToast('Build guardada para ' + jet.display + ' (' + DATA.modes[state.mode].short + ')');
+        });
+      }
+
+      const rstBtn = document.getElementById('ms3dResetBtn');
+      if (rstBtn) {
+        rstBtn.addEventListener('click', () => {
+          delete savedBuilds[savedKey(jet.id, state.mode)];
+          saveSavedBuilds(savedBuilds);
+          state.customChoices = null;
+          state.isCustom = false;
+          renderRoster();
+          updateMejorasTrackUI(jet, false);
+          showToast('Build recomendada restaurada');
+        });
+      }
+
+      updateMejorasTrackUI(jet, true);
+    } else if (state.wbTab === 'general') {
+      wb.querySelectorAll('[data-jump-track]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.wbTrack = btn.dataset.jumpTrack;
+          state.wbTab = 'mejoras';
+          const ch = getCurrentChoices(jet);
+          state.wbFocusLv = 5;
+          state.wbFocusOpt = (ch[state.wbTrack] && ch[state.wbTrack][0]) ? 1 : 0;
+          renderWorkbench(true);
+        });
       });
     }
-
-    wb.querySelectorAll('.wb-track-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.wbTrack = btn.dataset.selectTrack;
-        state.wbShowAllTracks = false;
-        renderWorkbench();
-      });
-    });
-
-    wb.querySelectorAll('.wtb-node').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const trType = btn.dataset.track;
-        const lvIdx = Number(btn.dataset.lv);
-        const opt = Number(btn.dataset.opt);
-        if (!state.customChoices) {
-          state.customChoices = JSON.parse(JSON.stringify(getActiveBuildObj(jet).choices));
-        }
-        state.customChoices[trType][lvIdx] = opt;
-        state.isCustom = true;
-        renderWorkbench();
-      });
-    });
   }
+
+  // Montaje automático si el módulo Three.js termina de cargar después de abrir la ficha
+  window.addEventListener('ms3d-ready', () => {
+    if (!DATA || !state.selectedJetId || state.wbTab !== 'mejoras') return;
+    const jet = DATA.aircraft.find(a => a.id === state.selectedJetId);
+    const canvasHost = document.getElementById('ms3dCanvas');
+    if (jet && canvasHost && window.Metalstorm3D) {
+      window.Metalstorm3D.mount(canvasHost);
+      window.Metalstorm3D.setWireframe(state.wbWireframe);
+      updateMejorasTrackUI(jet, true);
+    }
+  });
+
+  // Redibujar conectores SVG al cambiar tamaño de ventana
+  window.addEventListener('resize', () => {
+    if (!DATA || !state.selectedJetId || state.wbTab !== 'mejoras') return;
+    const treeEl = document.getElementById('msTreeGrid');
+    const tpl = state.wbTrack && DATA.trackTemplates[state.wbTrack];
+    if (treeEl && tpl) drawTreeWires(treeEl, tpl.color);
+  });
 
   // Exponer activador para index.html
   window.MetalstormBuilds = {

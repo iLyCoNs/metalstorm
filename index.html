@@ -21,7 +21,15 @@
 <link rel="preload" as="image" href="assets/bg-pt.png">
 <link rel="preload" as="image" href="assets/bg-ctf.png">
 <link rel="preload" as="image" href="assets/bg-ranked.png">
-<link rel="stylesheet" href="builds.css?v=3">
+<link rel="stylesheet" href="builds.css?v=4">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 <style>
   :root{
     --bg:#0b1016;
@@ -1540,7 +1548,8 @@
 
 <div class="toast" id="toast">Listo</div>
 
-<script src="builds.js?v=3"></script>
+<script type="module" src="viewer3d.js?v=3"></script>
+<script src="builds.js?v=4"></script>
 <script>
 /* ============================================================
    DATOS BASE — MODOS Y MAPAS DE METALSTORM
