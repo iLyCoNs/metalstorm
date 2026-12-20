@@ -1485,6 +1485,7 @@
     tornado: 'El Señuelo remolcado absorbe misiles y sus 170 HP aguantan mucho: remátalo con cañón tras romper el señuelo.',
     su35s: 'Tiene 160 HP y Contramedidas automáticas: presiona con misiles escalonados antes de comprometer tu ataque.',
     f23: 'Sigilo + 1.451 km/h + Redirección de misiles: vuela bajo entre cobertura para que no te cace desde altura.',
+    'mirage-iii': 'Su Cohete acelerador le da una velocidad descomunal para tomar el primer punto de OP: no intentes ganarle en línea recta, córtale el ángulo tras la captura.',
   };
 
   function computeFullMetrics(jet, choicesMap, modsList, isLv20 = true) {
@@ -1635,7 +1636,7 @@
     const preferredOrder = mode === 'SA'
       ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000']
       : mode === 'OP'
-        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'f23', 'typhoon-v2']
+        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'mirage-iii', 'f23']
         : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2'];
 
     const rivals = [];
@@ -1975,7 +1976,7 @@
     const pref = mode === 'SA'
       ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000', 'rafale']
       : mode === 'OP'
-        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'f23', 'typhoon-v2', 'mirage-2000']
+        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'mirage-iii', 'f23', 'typhoon-v2']
         : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2', 'f16-v2'];
     const list = [];
     for (const rid of pref) {

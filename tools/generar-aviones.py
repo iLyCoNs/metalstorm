@@ -684,12 +684,12 @@ EXPERT_META = {
         },
     },
     "mirage-iii": {
-        "tiers": {"OP": "B", "CME": "A", "SA": "S"},
-        "styles": ["velocidad", "agresivo"],
+        "tiers": {"OP": "S+", "CME": "A", "SA": "S"},
+        "styles": ["velocidad", "agresivo", "agilidad"],
         "saRole": "rotator",
-        "archetype": "Delta con cohete acelerador",
+        "archetype": "Meta OP · Cohete acelerador (1er punto)",
         "notes": {
-            "OP": "Escapa rápido con el Cohete acelerador, pero sus 110 HP sufren frente a cazas pesados modernos.",
+            "OP": "Meta S+ en OP: su Cohete acelerador le da una velocidad descomunal desde el inicio para tomar el primer punto de Objetivo antes que cualquier rival, y luego escapar a toda máquina o girar con Ala delta para aguantar los 25 s.",
             "CME": "Cañón fuerte + SAR temprano + impulso de velocidad para entradas rápidas.",
             "SA": "Uno de los mejores capturadores de Hangar bajo gracias al Cohete acelerador y 1310 km/h.",
         },
@@ -1128,6 +1128,9 @@ def compute_build(jet, mode, style="optimo"):
             if has_refuel_act:
                 choices["engines"] = [0, 0, 0, 0]
                 reasons["engines"] = "Con Reabastecimiento rápido de combustible puedes llevar Full Explosividad (+11 % vel. punta, +20 % acel.) sin quedarte seco nunca."
+            elif jid == "mirage-iii":
+                choices["engines"] = [0, 0, 0, 0]
+                reasons["engines"] = "Full Explosividad (+11 % vel. punta quemador, +20 % acel., +10 % subida): junto a tu Cohete acelerador ganas siempre la carrera por el primer punto de OP y escapas fuera de alcance."
             elif role == "ATK":
                 choices["engines"] = [1, 1, 1, 1]
                 reasons["engines"] = "Incansable da energía constante y +25 % combustible para esquivar y girar sin depender de sprints."
@@ -1295,7 +1298,11 @@ def compute_build(jet, mode, style="optimo"):
                 m2 = "corner-speed-range-buff"
                 alt = "daredevil-agility" if not short_fuel else "thrust-booster"
         elif mode == "OP":
-            if is_bvr or jid in ("f35c",):
+            if jid == "mirage-iii":
+                m1 = "disruptive-flares"
+                m2 = "thrust-booster"
+                alt = "daredevil-agility"
+            elif is_bvr or jid in ("f35c",):
                 m1 = "disruptive-flares"
                 m2 = "advanced-targeting"
                 alt = "thrust-booster" if jid in ("f23", "j20", "mig31-v2") else "flare-ammo-cdr"
