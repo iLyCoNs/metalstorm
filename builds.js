@@ -85,6 +85,8 @@
     wbWireframe: false,
     wbShowAllTracks: false,
     wbShowAllChips: false,
+    briefOpen: false,
+    briefLv20: true,
     customChoices: null,   // deep copy of choices if customized
     isCustom: false,
   };
@@ -1059,6 +1061,7 @@
               return `<button type="button" class="wb-mpill${state.mode === mid ? ' active' : ''}" data-wb-mode="${mid}">${mid} <span class="b-tier-badge ${tm.cls}">${esc(t)}</span></button>`;
             }).join('')}
           </div>
+          <button type="button" class="wb-btn brief-cta" id="wbBriefBtn" title="Ver informe táctico detallado de esta build">${ico('doc', 'sm')} Informe Táctico</button>
           <button type="button" class="wb-btn${ownedJets.has(jet.id) ? ' owned' : ''}" id="wbOwnBtn" title="Gestionar en Mi Hangar">${ico('bookmark', 'sm')}</button>
           <button type="button" class="wb-btn" id="wbCopyLinkBtn" title="Copiar enlace directo">${ico('link', 'sm')}</button>
           <button type="button" class="wb-btn primary" id="wbCopyTextBtn">${ico('copy', 'sm')} Copiar</button>
@@ -1092,6 +1095,7 @@
                   ${DATA.combatStyles.map(cs => `<option value="${cs.id}"${state.wbStyle === cs.id ? ' selected' : ''}>Perfil: ${esc(cs.name)}</option>`).join('')}
                 </select>
                 <button type="button" class="ms3d-mini-btn${state.wbWireframe ? ' active' : ''}" id="ms3dWireBtn" title="Alternar vista de malla CAD">CAD</button>
+                <button type="button" class="ms3d-mini-btn" id="ms3dBriefBtn" style="border-color:rgba(255,191,41,.5);color:#fde68a">${ico('doc', 'xs')} ¿Por qué esta build?</button>
                 <button type="button" class="ms3d-mini-btn" id="ms3dSaveBtn" ${state.isCustom ? '' : 'hidden'}>${ico('save', 'xs')} Guardar</button>
                 <button type="button" class="ms3d-mini-btn" id="ms3dResetBtn" ${state.isCustom ? '' : 'hidden'}>${ico('reset', 'xs')} Óptima</button>
               </div>
@@ -1342,6 +1346,8 @@
       });
     });
 
+    document.getElementById('wbBriefBtn')?.addEventListener('click', () => openBriefModal());
+
     document.getElementById('wbOwnBtn').addEventListener('click', () => {
       toggleOwnedJet(jet.id);
       showToast(ownedJets.has(jet.id) ? jet.display + ' añadido a Mi Hangar' : jet.display + ' quitado de Mi Hangar');
@@ -1396,6 +1402,11 @@
         });
       }
 
+      const briefHudBtn = document.getElementById('ms3dBriefBtn');
+      if (briefHudBtn) {
+        briefHudBtn.addEventListener('click', () => openBriefModal());
+      }
+
       const saveBtn = document.getElementById('ms3dSaveBtn');
       if (saveBtn) {
         saveBtn.addEventListener('click', () => {
@@ -1437,6 +1448,557 @@
         });
       });
     }
+  }
+
+  /* ==========================================================================
+     POP-UP ELEGANTE: INFORME TÁCTICO DE BUILD Y COMPARATIVA VS RIVALES RANKED
+     ========================================================================== */
+  const RIVAL_CAUTIONS = {
+    f22: 'Cuidado con su sigilo, Enmascaramiento IR y Recarga de bengalas: no gastes tus IR hasta forzar primero su bengala.',
+    su57: 'Su DIRCM bloquea misiles IR y tiene Refrigeración de armas: evita regalarle un frente a frente recto largo.',
+    rafale: 'Pulso ARC te deja sin radar durante 10 s a corta distancia: rompe el cruce en tonel y no dependas del círculo.',
+    'typhoon-v2': 'Con Reabastecimiento rápido de combustible nunca se queda seco: corta sus rotaciones antes de que capture.',
+    'mirage-2000': 'Sus GIAT-30 borran en <0,6 s y recargan bengala por baja: usa Bengalas disruptivas en el choque frontal.',
+    mig19: 'Sus misiles guiados por haz no dan alerta radar y acelera a 60 m/s²: mantén distancia o fuerza un cruce off-axis.',
+    jas39: 'Gira a 41°/s con Disfraz y Puñalada por la espalda: no lo persigas en círculos cerrados si activa Disfraz.',
+    kf21: 'Sus drones absorben misiles y Atraer fuego desvía fijaciones: dispara cuando el dron ya esté lejos o destruido.',
+    'f16-v2': 'Gira a 39,9°/s con Recarga de bengalas: exige forzar doble bengala o cazarlo saliendo de su viraje.',
+    tornado: 'El Señuelo remolcado absorbe misiles y sus 170 HP aguantan mucho: remátalo con cañón tras romper el señuelo.',
+    su35s: 'Tiene 160 HP y Contramedidas automáticas: presiona con misiles escalonados antes de comprometer tu ataque.',
+    f23: 'Sigilo + 1.451 km/h + Redirección de misiles: vuela bajo entre cobertura para que no te cace desde altura.',
+  };
+
+  function computeFullMetrics(jet, choicesMap, modsList, isLv20 = true) {
+    const totals = {};
+    const byTrack = {};
+    for (const tr of jet.tracks) {
+      const tpl = DATA.trackTemplates[tr.type];
+      if (!tpl) continue;
+      const picks = (choicesMap && choicesMap[tr.type]) || [0, 0, 0, 0];
+      const tMap = {};
+      for (let i = 0; i < 4; i++) {
+        const node = tpl.levels[String(5 + i)] && tpl.levels[String(5 + i)][picks[i] ? 1 : 0];
+        if (!node) continue;
+        for (const st of node.stats) {
+          if (typeof st.pct !== 'number') continue;
+          totals[st.key] = (totals[st.key] || 0) + st.pct;
+          tMap[st.key] = (tMap[st.key] || 0) + st.pct;
+        }
+      }
+      byTrack[tr.type] = tMap;
+    }
+
+    const lv = (isLv20 && jet.lv20) ? jet.lv20 : { hpPct: 0, spdPct: 0, accPct: 0, fuelPct: 0, fuelRegPct: 0, gunDmgPct: 0, mslDmgPct: 0 };
+    const hpAdd = totals['stat_max_hp'] || 0;
+    const spdAdd = (totals['stat_max_speed'] || 0) + (totals['upgrade_stat_vehicle_spd'] || 0);
+    const accAdd = (totals['stat_acceleration_ab'] || 0) + (totals['stat_acceleration'] || 0);
+    const turnAdd = totals['stat_simple_turn_rate'] || 0;
+    const fuelAdd = totals['stat_afterburner_fuel'] || 0;
+    const fuelRegAdd = totals['upgrade_stat_vehicle_fuel-regen'] || 0;
+
+    const baseHpLv = Math.round(jet.hp * (1 + lv.hpPct / 100));
+    const finalHp = Math.round(jet.hp * (1 + (lv.hpPct + hpAdd) / 100));
+    const baseSpdLv = Math.round(jet.abKmh * (1 + lv.spdPct / 100));
+    const finalSpd = Math.round(jet.abKmh * (1 + (lv.spdPct + spdAdd) / 100));
+    const hasThrustMod = (modsList || []).includes('thrust-booster');
+    const finalSpdThrust = hasThrustMod ? Math.round(finalSpd * 1.10) : null;
+
+    const baseAccLv = +(jet.abAcc * (1 + lv.accPct / 100)).toFixed(1);
+    const finalAcc = +(jet.abAcc * (1 + (lv.accPct + accAdd) / 100)).toFixed(1);
+    const finalTurn = +(jet.turn * (1 + turnAdd / 100)).toFixed(1);
+    const hasDaredevil = (modsList || []).includes('daredevil-agility');
+    const finalTurnTerrain = hasDaredevil ? +(finalTurn * 1.20).toFixed(1) : null;
+    const finalFuel = +(jet.fuel * (1 + (lv.fuelPct + fuelAdd) / 100)).toFixed(1);
+    const finalFuelReg = +(jet.fuelReg * (1 + (lv.fuelRegPct + fuelRegAdd) / 100)).toFixed(1);
+
+    // Cañón principal
+    const gunTrack = jet.tracks.find(t => t.type.startsWith('cannons'));
+    const gunStats = gunTrack ? (byTrack[gunTrack.type] || {}) : {};
+    const gunWeapon = jet.weapons.find(w => w.kind === 'gun');
+    const gunDmgAdd = gunStats['stat_damage'] || 0;
+    const gunRangeAdd = gunStats['stat_lock_range_cannons'] || gunStats['stat_lead_reticle_range'] ||
+      Object.entries(gunStats).filter(([k]) => k.includes('reticle') || k.includes('lock_range')).reduce((a, [, v]) => a + v, 0);
+    const gunDpsBaseLv = gunWeapon ? Math.round(gunWeapon.dps * (1 + lv.gunDmgPct / 100)) : 0;
+    const gunDpsFinal = gunWeapon ? Math.round(gunWeapon.dps * (1 + (lv.gunDmgPct + gunDmgAdd) / 100)) : 0;
+    const gunRangeFinal = gunWeapon ? Math.round(gunWeapon.rangeM * (1 + gunRangeAdd / 100)) : 0;
+
+    // Misil principal (mayor alcance para emparejar con AR/SAR/BR antes que IR)
+    const mslTrack = jet.tracks.find(t => t.type === 'missile-ar') ||
+      jet.tracks.find(t => t.type === 'missile-sar') ||
+      jet.tracks.find(t => t.type === 'missile-br') ||
+      jet.tracks.find(t => t.type === 'missile-ir');
+    const mslStats = mslTrack ? (byTrack[mslTrack.type] || {}) : {};
+    const mslWeapons = jet.weapons.filter(w => w.kind === 'missile');
+    const mslWeapon = mslWeapons.length
+      ? mslWeapons.reduce((best, w) => ((w.rangeKm || 0) > (best.rangeKm || 0) ? w : best), mslWeapons[0])
+      : null;
+    const mslDmgAdd = mslStats['stat_damage'] || 0;
+    const mslSpdAdd = mslStats['stat_velocity'] || mslStats['stat_missile_speed'] || mslStats['stat_speed'] || 0;
+    const mslLockAdd = mslStats['stat_lock_time'] || 0;
+    const hasAdvTgt = (modsList || []).includes('advanced-targeting');
+    const mslDmgFinal = mslWeapon ? Math.round(mslWeapon.dmg * (1 + (lv.mslDmgPct + mslDmgAdd) / 100)) : 0;
+    const mslLockFinal = mslWeapon && mslWeapon.lock
+      ? +(mslWeapon.lock * (1 + mslLockAdd / 100) * (hasAdvTgt ? 0.80 : 1)).toFixed(2)
+      : 0;
+
+    const avStats = byTrack['avionics'] || {};
+    const fuStats = byTrack['fuselage'] || {};
+    const enStats = byTrack['engines'] || {};
+
+    return {
+      isLv20,
+      baseHpLv, finalHp, hpAdd,
+      baseSpdLv, finalSpd, spdAdd, finalSpdThrust,
+      baseAccLv, finalAcc, accAdd,
+      finalTurn, turnAdd, finalTurnTerrain, hasDaredevil,
+      finalFuel, fuelAdd, finalFuelReg, fuelRegAdd,
+      turnRespAdd: totals['upgrade_stat_vehicle_turn-response'] || 0,
+      rollAdd: fuStats['upgrade_stat_vehicle_rollrate'] || 0,
+      optManAdd: fuStats['upgrade_stat_vehicle_cornersize'] || 0,
+      climbAdd: enStats['stat_climb_rate'] || 0,
+      gunWeapon, gunDpsBaseLv, gunDpsFinal, gunDmgAdd, gunRangeFinal, gunRangeAdd,
+      mslWeapon, mslTrackType: mslTrack ? mslTrack.type : null, mslDmgFinal, mslDmgAdd, mslSpdAdd, mslLockFinal,
+      flareCdAdd: avStats['upgrade_stat_vehicle_flareCooldown'] || avStats['stat_flare_cooldown'] || 0,
+      detectAdd: avStats['upgrade_stat_vehicle_vision-rng'] || Object.entries(avStats).filter(([k]) => k.includes('vision') || k.includes('detect')).reduce((a, [, v]) => a + v, 0),
+      byTrack,
+    };
+  }
+
+  function buildProfileExplanation(jet, mode, style, isCustom, m, modsList) {
+    const modeName = DATA.modes[mode].name;
+    const m1 = DATA.mods[modsList[0]];
+    const m2 = DATA.mods[modsList[1]];
+    const actName = jet.active ? jet.active.name : '';
+    const pasName = jet.passive ? jet.passive.name : '';
+
+    if (isCustom) {
+      return {
+        why: `Estás analizando tu configuración personalizada sobre ${jet.display} en ${modeName}. Combina ${m.finalHp} HP (${m.isLv20 ? 'Nv. 20' : 'base'}), ${m.finalSpd} km/h punta y ${m.finalTurn}°/s de giro${m.finalTurnTerrain ? ` (${m.finalTurnTerrain}°/s junto al terreno)` : ''}, adaptando las ramas NVL 5–8 a tu estilo exacto de vuelo.`,
+        when: `Guarda esta configuración en Mi Hangar si te resulta más cómoda que la recomendada; si notas falta de respuesta en dogfight o poca velocidad en mapas abiertos, compara en un clic los perfiles de arriba para ver el impacto real en estadísticas.`,
+      };
+    }
+
+    const mapCopy = {
+      optimo: {
+        why: `Es el equilibrio ganador en Ranked ${modeName} para ${jet.display}: potencia sus puntos fuertes naturales${actName ? ` (${actName}${pasName ? ' + ' + pasName : ''})` : ''} y corrige sus debilidades reales. Logras ${m.finalHp} HP, ${m.finalSpd} km/h${m.finalTurnTerrain ? `, ${m.finalTurnTerrain}°/s de giro pegado a cobertura` : `, ${m.finalTurn}°/s de giro`}${m.gunDpsFinal ? ` y ${m.gunDpsFinal} DPS de cañón` : ''} con ${m1 ? m1.name : ''} + ${m2 ? m2.name : ''}.`,
+        when: mode === 'SA'
+          ? `Úsalo como estándar en Superioridad Aérea para dominar rotaciones y puntos. Si te toca Cañón Carmesí y vas a pelear solo en Punto B, prueba el perfil Agilidad; si juegas un mapa muy abierto con BVR, prueba Largo Alcance.`
+          : mode === 'OP'
+            ? `Es el perfil más confiable en Objetivo Prioritario tanto si te marcan como Objetivo como si te toca cazar al rival. Cambia a Defensivo si tu equipo necesita un tanque puro o a Agresivo si vas de asesino en dúo.`
+            : `Ideal para 4v4 Team Deathmatch en Cañón Carmesí y Bosque de Piedra: maximiza tu capacidad de ganar choques frontales y dogfights sin regalar muertes. En Rumbo al Hielo o Tormenta Desatada, compara con Rapidez o Largo Alcance.`,
+      },
+      agresivo: {
+        why: `Concentra casi todo el presupuesto de mejoras en daño explosivo y respuesta inmediata: ${m.gunDpsFinal ? `${m.gunDpsFinal} DPS de cañón (+${m.gunDmgAdd} %)` : 'máximo golpe de misiles'}, ${m.optManAdd > 0 ? `+${m.optManAdd} % maniobra óptima` : 'aceleración explosiva'} y retícula extendida (${m.gunRangeFinal || '—'} m) para eliminar objetivos en una sola pasada antes de que giren.`,
+        when: `Conviene cuando juegas en PC con buena puntería, llevas ventaja en el marcador o juegas mapas cerrados donde los duelos duran <2 segundos. Evítalo si te enfocan varios rivales en mapa abierto (ahí rinde más Defensivo u Óptimo).`,
+      },
+      velocidad: {
+        why: `Exprime Motores en Full Explosividad (+11 % vel. punta quemador, +20 % aceleración, +10 % subida) y Fuselaje Acorazado (+2,5 % vel. total, +20 % combustible), llevando al ${jet.display} a ${m.finalSpd} km/h${m.finalSpdThrust ? ` (y ${m.finalSpdThrust} km/h con Máxima propulsión)` : ''} para dictar cuándo entras y cuándo te escapas.`,
+        when: `Es el perfil rey para Superioridad Aérea (robar A/B/C antes que nadie), escapes cuando te marcan en OP y mapas gigantes como Rumbo al Hielo o Tormenta Desatada. No lo elijas en aviones lentos de ataque ni para pelear en círculos cerrados.`,
+      },
+      agilidad: {
+        why: `Lleva Fuselaje por Acróbata (+${m.turnRespAdd} % respuesta de giro, +${m.rollAdd} % balanceo, +${m.optManAdd} % maniobra óptima) junto a Giro temerario (${m.finalTurnTerrain || m.finalTurn}°/s a <150 m) y misiles Dogfight (+40 % giro) para ganar cualquier espalda tras el primer cruce.`,
+        when: `Conviene al 100 % en Bosque de Piedra y Cañón Carmesí si tu fuerte es el combate cercano 1v1 y revertir persecuciones traseras. En mapas abiertos sin pilares a <150 m perderás algo de vida y velocidad frente a interceptores.`,
+      },
+      defensivo: {
+        why: `Blinda tu supervivencia al máximo: Fuselaje Full Acorazado (${m.finalHp} HP a ${m.isLv20 ? 'Nv. 20' : 'base'}, +20 % combustible), Aviónica Full Superviviente (-10 % espera bengalas, +35 % alertas, +50 % detección 360°) y equipamiento defensivo para absorber presión sin regalar puntos.`,
+        when: `Perfecto cuando te toca jugar defensivo en Ranked 4v4 para proteger una ventaja en CME, aguantar marcado como Objetivo en OP o anclar el Punto B en SA. Sacrifica algo de respuesta de giro frente a Agilidad.`,
+      },
+      alcance: {
+        why: `Prioriza Ojo de halcón en Aviónica (+57 % alcance radar, manteniendo -10 % espera de bengalas), misiles de máximo alcance/rapidez y Guiado mejorado (-20 % tiempo de fijación${m.mslLockFinal ? `, fijando en ${m.mslLockFinal} s` : ''}) para castigar antes de que el rival pueda acercarse.`,
+        when: `Brilla en Rumbo al Hielo, Tormenta Desatada y partidas de OP donde quieres cazar al Objetivo desde altura sin exponerte a cañones enemigos. En Bosque de Piedra o Cañón Carmesí te conviene volver a Óptimo o Agilidad.`,
+      },
+    };
+    return mapCopy[style] || mapCopy.optimo;
+  }
+
+  function computeRivalMatchups(jet, mode, myM, myMods) {
+    // Seleccionar 4 rivales S+ / S representativos del modo activo
+    const preferredOrder = mode === 'SA'
+      ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000']
+      : mode === 'OP'
+        ? ['f22', 'su57', 'rafale', 'tornado', 'su35s', 'f23', 'kf21']
+        : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2'];
+
+    const rivals = [];
+    for (const rid of preferredOrder) {
+      if (rid === jet.id) continue;
+      const r = DATA.aircraft.find(a => a.id === rid);
+      if (r) rivals.push(r);
+      if (rivals.length >= 4) break;
+    }
+
+    return rivals.map(r => {
+      const rBuild = r.builds[mode];
+      const rM = computeFullMetrics(r, rBuild.choices, rBuild.mods, true);
+      const wins = [];
+
+      // 1) Velocidad punta
+      const myTop = myM.finalSpdThrust || myM.finalSpd;
+      const rTop = rM.finalSpdThrust || rM.finalSpd;
+      if (myTop - rTop >= 45) {
+        wins.push(`Velocidad: +${myTop - rTop} km/h más rápido (${myTop} vs ${rTop} km/h) para dictar entradas, rotar SA o escapar.`);
+      }
+
+      // 2) Giro efectivo (terreno si ambos/tú usas Giro temerario)
+      const myEffTurn = myM.finalTurnTerrain || myM.finalTurn;
+      const rEffTurn = rM.finalTurnTerrain || rM.finalTurn;
+      if (myEffTurn - rEffTurn >= 1.2) {
+        wins.push(`Dogfight cerrado: +${(myEffTurn - rEffTurn).toFixed(1)}°/s más de giro (${myEffTurn}°/s vs ${rEffTurn}°/s) para cerrarle la espalda.`);
+      }
+
+      // 3) Aceleración
+      if (myM.finalAcc - rM.finalAcc >= 4.0) {
+        wins.push(`Aceleración: +${(myM.finalAcc - rM.finalAcc).toFixed(1)} m/s² extra al salir del giro (${myM.finalAcc} vs ${rM.finalAcc} m/s²).`);
+      }
+
+      // 4) Alcance de retícula y TTK de cañón Nv. 20
+      if (myM.gunRangeFinal && rM.gunRangeFinal && myM.gunRangeFinal - rM.gunRangeFinal >= 100) {
+        wins.push(`Choque frontal: tu retícula engancha +${myM.gunRangeFinal - rM.gunRangeFinal} m antes (${myM.gunRangeFinal} m vs ${rM.gunRangeFinal} m).`);
+      }
+      if (myM.gunDpsFinal > 0) {
+        const ttk = +(rM.finalHp / myM.gunDpsFinal).toFixed(2);
+        if (myM.gunDpsFinal > rM.gunDpsFinal * 1.12 || ttk <= 0.48) {
+          wins.push(`Letalidad de cañón (Nv. 20): ${myM.gunDpsFinal} DPS — lo derribas en ~${ttk} s de ráfaga conectada (${rM.finalHp} HP).`);
+        }
+      }
+
+      // 5) Vida / Aguante Nv. 20
+      if (myM.finalHp - rM.finalHp >= 25) {
+        wins.push(`Aguante en intercambios: +${myM.finalHp - rM.finalHp} HP extra a Nv. 20 (${myM.finalHp} vs ${rM.finalHp} HP).`);
+      }
+
+      // 6) Misiles (fijación / daño)
+      if (myM.mslLockFinal > 0 && rM.mslLockFinal > 0 && rM.mslLockFinal - myM.mslLockFinal >= 0.15) {
+        wins.push(`Presión de misil: fijas más rápido (${myM.mslLockFinal} s vs ${rM.mslLockFinal} s) para quemarle la bengala antes del cruce.`);
+      } else if (myM.mslDmgFinal > 0 && rM.finalHp > 0 && myM.mslDmgFinal * 2 >= rM.finalHp) {
+        wins.push(`Umbral de baja: 2 impactos de tu misil principal (${myM.mslDmgFinal * 2} daño Nv. 20) bastan para tumbar sus ${rM.finalHp} HP.`);
+      }
+
+      // 7) Combustible
+      if (myM.finalFuel - rM.finalFuel >= 2.5) {
+        wins.push(`Energía sostenida: +${(myM.finalFuel - rM.finalFuel).toFixed(1)} s más de quemador (${myM.finalFuel} s vs ${rM.finalFuel} s).`);
+      }
+
+      // Garantizar siempre al menos 2 puntos tácticos reales incluso en matchups cerrados
+      if (wins.length < 2) {
+        if ((myMods || []).includes('disruptive-flares')) {
+          wins.push(`Cruce frontal con Bengalas disruptivas: recortas -60 % su retícula para anular su daño en el intercambio.`);
+        }
+        if (jet.active) {
+          wins.push(`Ventaja de habilidad (${jet.active.name}): úsala en el momento clave del duelo para romper su ritmo.`);
+        }
+      }
+
+      return {
+        rival: r,
+        rivalTier: r.tiers[mode],
+        wins: wins.slice(0, 3),
+        caution: RIVAL_CAUTIONS[r.id] || `Respeta su habilidad ${r.active ? r.active.name : ''} y fuerza el duelo en tu rango favorable.`,
+      };
+    });
+  }
+
+  function ensureBriefBackdrop() {
+    let el = document.getElementById('tbBackdrop');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'tbBackdrop';
+      el.className = 'tb-backdrop';
+      el.hidden = true;
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.addEventListener('click', e => {
+        if (e.target === el) closeBriefModal();
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function openBriefModal() {
+    if (!DATA || !state.selectedJetId) return;
+    state.briefOpen = true;
+    renderBriefModal();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeBriefModal() {
+    state.briefOpen = false;
+    const el = document.getElementById('tbBackdrop');
+    if (el) {
+      el.hidden = true;
+      el.innerHTML = '';
+    }
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.briefOpen) closeBriefModal();
+  });
+
+  function renderBriefModal() {
+    const backdrop = ensureBriefBackdrop();
+    const jet = DATA.aircraft.find(a => a.id === state.selectedJetId);
+    if (!jet || !state.briefOpen) {
+      backdrop.hidden = true;
+      return;
+    }
+    backdrop.hidden = false;
+
+    const buildObj = getActiveBuildObj(jet);
+    const choicesMap = getCurrentChoices(jet);
+    const modsList = buildObj.mods || [];
+    const m = computeFullMetrics(jet, choicesMap, modsList, state.briefLv20);
+    const mLv20 = state.briefLv20 ? m : computeFullMetrics(jet, choicesMap, modsList, true);
+    const exp = buildProfileExplanation(jet, state.mode, state.wbStyle, state.isCustom, m, modsList);
+    const matchups = computeRivalMatchups(jet, state.mode, mLv20, modsList);
+
+    const role = DATA.roles[jet.role];
+    const tier = jet.tiers[state.mode];
+    const tmeta = TIER_META[tier] || TIER_META.B;
+    const mod1 = DATA.mods[modsList[0]];
+    const mod2 = DATA.mods[modsList[1]];
+    const modAlt = DATA.mods[buildObj.altMod];
+    const modReasons = buildObj.modReasons || [];
+
+    // Construir 3 badges resumen "Dónde dominas en Ranked"
+    const topEdges = [];
+    if (m.finalTurnTerrain) topEdges.push({ ico: 'turn', txt: `Dogfight <150 m: ${m.finalTurnTerrain}°/s` });
+    else topEdges.push({ ico: 'turn', txt: `Giro base build: ${m.finalTurn}°/s` });
+    if (m.gunDpsFinal) topEdges.push({ ico: 'burst', txt: `Cañón ${m.isLv20 ? 'Nv.20' : 'Nv.1'}: ${m.gunDpsFinal} DPS · ${m.gunRangeFinal} m` });
+    topEdges.push({ ico: 'bolt', txt: `Vel. punta: ${m.finalSpdThrust || m.finalSpd} km/h` });
+    if (modsList.includes('disruptive-flares')) topEdges.push({ ico: 'shield', txt: 'Frontal: -60 % mira rival' });
+
+    const tracksNarrativeHtml = jet.tracks.map(tr => {
+      const tpl = DATA.trackTemplates[tr.type];
+      const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+      const reason = (buildObj.reasons && buildObj.reasons[tr.type]) || '';
+      const chips = picks.map((opt, idx) => {
+        const lv = 5 + idx;
+        const node = tpl.levels[String(lv)] && tpl.levels[String(lv)][opt ? 1 : 0];
+        const cls = opt === 0 ? 'up' : 'dn';
+        return `<span class="tb-tr-chip ${cls}" title="NVL ${lv} (${opt === 0 ? tpl.pathA : tpl.pathB}): ${esc(node ? node.name : '')}">${node && node.icon ? `<img src="${esc(node.icon)}" alt="">` : ''}N${lv} ${ico(opt === 0 ? 'up' : 'down', 'xs')}</span>`;
+      }).join('');
+      return `
+        <div class="tb-track-card" style="--tc:${tpl.color}">
+          <div class="tb-tr-head">
+            <span class="tb-tr-name">${esc(tpl.label)}${tr.subName ? ` <span style="color:var(--muted);font-weight:600">· ${esc(tr.subName)}</span>` : ''}</span>
+            <div class="tb-tr-nodes">${chips}</div>
+          </div>
+          <p class="tb-tr-reason">${esc(reason)}</p>
+        </div>`;
+    }).join('');
+
+    const modMiniHtml = (mod, slot, why, isAlt = false) => mod ? `
+      <div class="tb-mod-mini${isAlt ? ' alt' : ''}">
+        <img src="${esc(mod.img)}" alt="${esc(mod.name)}">
+        <div>
+          <span class="wb-mod-slot">${esc(slot)}</span>
+          <strong>${esc(mod.name)}</strong>
+          <p>${esc(why || mod.desc)}</p>
+        </div>
+      </div>` : '';
+
+    backdrop.innerHTML = `
+      <div class="tb-modal">
+        <div class="tb-header">
+          <div class="tb-head-left">
+            <img class="tb-jet-thumb" src="${esc(jet.img)}" alt="${esc(jet.display)}">
+            <div>
+              <div class="tb-kicker">Informe Táctico Ranked · ${esc(DATA.modes[state.mode].name)}</div>
+              <h3 class="tb-title">
+                <span>${esc(jet.display)}</span>
+                <span class="b-tier-badge ${tmeta.cls}">${esc(tier)}</span>
+                <span class="jc-role" style="color:${role.color}">${esc(role.short)}</span>
+              </h3>
+            </div>
+          </div>
+          <div class="tb-head-right">
+            <div class="tb-lv-toggle" role="group" aria-label="Nivel de cálculo">
+              <button type="button" class="tb-lv-btn${state.briefLv20 ? ' active' : ''}" data-tb-lv="20">Nv. 20 (Ranked)</button>
+              <button type="button" class="tb-lv-btn${!state.briefLv20 ? ' active' : ''}" data-tb-lv="1">Nv. 1 (Base)</button>
+            </div>
+            <button type="button" class="tb-close" id="tbCloseBtn" aria-label="Cerrar informe">${ico('close', 'sm')}</button>
+          </div>
+        </div>
+
+        <div class="tb-profile-strip">
+          <span class="b-flabel">Comparar perfil:</span>
+          ${DATA.combatStyles.map(cs => `
+            <button type="button" class="wb-style-pill${state.wbStyle === cs.id && !state.isCustom ? ' active' : ''}" data-tb-style="${cs.id}">
+              ${ico(STYLE_ICON_IDS[cs.id] || 'star', 'sm')} ${esc(cs.name)}
+            </button>
+          `).join('')}
+          ${state.isCustom ? `<span class="wb-custom-tag">${ico('edit', 'xs')} Personalizada</span>` : ''}
+        </div>
+
+        <div class="tb-body">
+          <!-- 1) Por qué conviene elegir este perfil -->
+          <section class="tb-section">
+            <div class="tb-sec-head">
+              <h4 class="tb-sec-title">${ico('star', 'sm')} Por qué conviene este perfil</h4>
+              <span class="tb-sec-sub">Cambia de perfil arriba para comparar enfoques en tiempo real</span>
+            </div>
+            <div class="tb-why-grid">
+              <div class="tb-why-card">
+                <h5>Qué desbloquea esta configuración</h5>
+                <p>${esc(exp.why)}</p>
+              </div>
+              <div class="tb-why-card alt-col">
+                <h5>Cuándo elegirla y cuándo cambiar</h5>
+                <p>${esc(exp.when)}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2) Cómo aumentan tus estadísticas reales -->
+          <section class="tb-section">
+            <div class="tb-sec-head">
+              <h4 class="tb-sec-title">${ico('bolt', 'sm')} Impacto real en tus estadísticas (${state.briefLv20 ? 'Nivel 20 Ranked' : 'Base Nivel 1'})</h4>
+              <span class="tb-sec-sub">Incluye NVL 1–20 + NVL 1–4 + elecciones NVL 5–8 + Mods</span>
+            </div>
+            <div class="tb-pillars">
+              <div class="tb-pillar" style="--plc:#38bdf8">
+                <h5>Chasis y Energía</h5>
+                <div class="tb-stat-row"><span class="lbl">Vida real</span><span class="val">${m.finalHp} HP ${fmtDeltaBadge(m.hpAdd, false)}</span></div>
+                <div class="tb-stat-row"><span class="lbl">Vel. punta quemador</span><span class="val">${m.finalSpd} km/h ${fmtDeltaBadge(m.spdAdd, false)}</span></div>
+                ${m.finalSpdThrust ? `<div class="tb-stat-row"><span class="lbl">Con Máx. propulsión (&lt;50%)</span><span class="val" style="color:#6ee7b7">${m.finalSpdThrust} km/h</span></div>` : ''}
+                <div class="tb-stat-row"><span class="lbl">Aceleración quemador</span><span class="val">${m.finalAcc} m/s² ${fmtDeltaBadge(m.accAdd, false)}</span></div>
+                <div class="tb-stat-row"><span class="lbl">Combustible / Reg.</span><span class="val">${m.finalFuel}s / ${m.finalFuelReg}s</span></div>
+              </div>
+
+              <div class="tb-pillar" style="--plc:#a78bfa">
+                <h5>Agilidad y Dogfight</h5>
+                <div class="tb-stat-row"><span class="lbl">Giro estándar</span><span class="val">${m.finalTurn}°/s ${fmtDeltaBadge(m.turnAdd, false)}</span></div>
+                ${m.finalTurnTerrain ? `<div class="tb-stat-row"><span class="lbl">Giro &lt;150 m (Temerario)</span><span class="val" style="color:#c4b5fd">${m.finalTurnTerrain}°/s <span class="wb-delta pos">+20%</span></span></div>` : ''}
+                <div class="tb-stat-row"><span class="lbl">Respuesta de giro</span><span class="val">${fmtDeltaBadge(m.turnRespAdd, false)}</span></div>
+                <div class="tb-stat-row"><span class="lbl">Índice de balanceo</span><span class="val">${fmtDeltaBadge(m.rollAdd, false)}</span></div>
+                <div class="tb-stat-row"><span class="lbl">Maniobra óptima</span><span class="val">${fmtDeltaBadge(m.optManAdd, false)}</span></div>
+              </div>
+
+              <div class="tb-pillar" style="--plc:#f59e0b">
+                <h5>Letalidad y Defensa</h5>
+                ${m.gunWeapon
+                  ? `<div class="tb-stat-row"><span class="lbl">Cañón (${esc(m.gunWeapon.name)})</span><span class="val">${m.gunDpsFinal} DPS ${fmtDeltaBadge(m.gunDmgAdd, false)}</span></div>
+                     <div class="tb-stat-row"><span class="lbl">Alcance retícula</span><span class="val">${m.gunRangeFinal} m ${fmtDeltaBadge(m.gunRangeAdd, false)}</span></div>`
+                  : `<div class="tb-stat-row"><span class="lbl">Armamento principal</span><span class="val">Plataforma misiles</span></div>`}
+                ${m.mslWeapon
+                  ? `<div class="tb-stat-row"><span class="lbl">Misil (${esc(m.mslWeapon.name)})</span><span class="val">${m.mslDmgFinal} daño ${fmtDeltaBadge(m.mslDmgAdd, false)}</span></div>
+                     <div class="tb-stat-row"><span class="lbl">Fijación / Rapidez</span><span class="val">${m.mslLockFinal}s ${fmtDeltaBadge(m.mslSpdAdd, false)}</span></div>`
+                  : ''}
+                <div class="tb-stat-row"><span class="lbl">Espera bengalas</span><span class="val">${fmtDeltaBadge(m.flareCdAdd, true)}</span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3) En qué le ganas a rivales concretos en Ranked -->
+          <section class="tb-section">
+            <div class="tb-sec-head">
+              <h4 class="tb-sec-title">${ico('swords', 'sm')} En qué le ganas a los rivales Meta de Ranked (${esc(DATA.modes[state.mode].short)} · Nv. 20)</h4>
+              <span class="tb-sec-sub">Comparativa matemática directa contra sus builds óptimas</span>
+            </div>
+            <div class="tb-edge-badges">
+              ${topEdges.map(e => `<span class="tb-edge-pill">${ico(e.ico, 'xs')} ${esc(e.txt)}</span>`).join('')}
+            </div>
+            <div class="tb-rivals-grid">
+              ${matchups.map(mu => {
+                const rtm = TIER_META[mu.rivalTier] || TIER_META.S;
+                return `
+                  <div class="tb-rival-card">
+                    <div class="tb-rival-top">
+                      <div class="tb-rival-id">
+                        <img src="${esc(mu.rival.img)}" alt="${esc(mu.rival.display)}">
+                        <div>
+                          <div class="tb-rival-name">vs ${esc(mu.rival.display)}</div>
+                          <div class="tb-rival-role">${esc(mu.rival.archetype)}</div>
+                        </div>
+                      </div>
+                      <span class="b-tier-badge ${rtm.cls}">${esc(mu.rivalTier)}</span>
+                    </div>
+                    <ul class="tb-rival-wins">
+                      ${mu.wins.map(w => `<li>${ico('check', 'xs')}<span>${esc(w)}</span></li>`).join('')}
+                    </ul>
+                    <div class="tb-rival-warn"><strong>Ojo:</strong> ${esc(mu.caution)}</div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- 4) Relato ordenado rama por rama NVL 5-8 + Mods -->
+          <section class="tb-section">
+            <div class="tb-sec-head">
+              <h4 class="tb-sec-title">${ico('tiers', 'sm')} Explicación rama por rama (NVL 5–8) y Equipamiento</h4>
+              <span class="tb-sec-sub" style="display:inline-flex;align-items:center;gap:4px">${ico('up', 'xs')} Arriba (Ruta A) · ${ico('down', 'xs')} Abajo (Ruta B)</span>
+            </div>
+            <div class="tb-tracks-list">${tracksNarrativeHtml}</div>
+            <div class="tb-mods-row">
+              ${modMiniHtml(mod1, 'Ranura 1', modReasons[0])}
+              ${modMiniHtml(mod2, 'Ranura 2', modReasons[1])}
+              ${modMiniHtml(modAlt, 'Alt. según mapa', modReasons[2], true)}
+            </div>
+          </section>
+        </div>
+
+        <div class="tb-footer">
+          <span class="tb-foot-note">Cálculos basados en los archivos oficiales de Metalstorm · Pulsa ESC para cerrar</span>
+          <div class="wb-actions">
+            <button type="button" class="wb-btn" id="tbCopyBriefBtn">${ico('copy', 'sm')} Copiar informe</button>
+            <button type="button" class="wb-btn primary" id="tbGo3dBtn">Ajustar en Mejoras 3D</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Bind Modal events
+    document.getElementById('tbCloseBtn')?.addEventListener('click', closeBriefModal);
+    document.getElementById('tbGo3dBtn')?.addEventListener('click', () => {
+      closeBriefModal();
+      if (state.wbTab !== 'mejoras') {
+        state.wbTab = 'mejoras';
+        renderWorkbench(true);
+      }
+    });
+
+    backdrop.querySelectorAll('.tb-lv-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.briefLv20 = btn.dataset.tbLv === '20';
+        renderBriefModal();
+      });
+    });
+
+    backdrop.querySelectorAll('[data-tb-style]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.wbStyle = btn.dataset.tbStyle;
+        state.customChoices = null;
+        state.isCustom = false;
+        renderBriefModal();
+        // Sincronizar Workbench detrás sin destruir Three.js
+        renderWorkbench(false);
+      });
+    });
+
+    document.getElementById('tbCopyBriefBtn')?.addEventListener('click', () => {
+      const styleTitle = state.isCustom ? 'Personalizada' : (DATA.combatStyles.find(x => x.id === state.wbStyle)?.name || 'Óptima');
+      const lines = [
+        `[INFORME TÁCTICO] ${jet.display} — ${DATA.modes[state.mode].name} (Tier ${tier}) · Perfil: ${styleTitle}`,
+        '',
+        `Por qué elegirlo: ${exp.why}`,
+        `Cuándo usarlo: ${exp.when}`,
+        '',
+        `Stats Nv.20: ${mLv20.finalHp} HP | ${mLv20.finalSpd} km/h | ${mLv20.finalTurn}°/s${mLv20.finalTurnTerrain ? ' (' + mLv20.finalTurnTerrain + '°/s <150m)' : ''} | ${mLv20.finalFuel}s comb.${mLv20.gunDpsFinal ? ' | Cañón ' + mLv20.gunDpsFinal + ' DPS (' + mLv20.gunRangeFinal + ' m)' : ''}`,
+        '',
+      ];
+      for (const tr of jet.tracks) {
+        const tpl = DATA.trackTemplates[tr.type];
+        const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+        lines.push(`- ${tpl.label}: ${picks.map((p, idx) => `N${5 + idx} ${p === 0 ? 'Arriba' : 'Abajo'}`).join(' · ')} — ${(buildObj.reasons && buildObj.reasons[tr.type]) || ''}`);
+      }
+      lines.push('');
+      lines.push(`[MODS NV.5] ${mod1 ? mod1.name : ''} + ${mod2 ? mod2.name : ''}${modAlt ? ' (Alt: ' + modAlt.name + ')' : ''}`);
+      navigator.clipboard?.writeText(lines.join('\n'))
+        .then(() => showToast('Informe táctico copiado al portapapeles'))
+        .catch(() => showToast('No se pudo copiar automáticamente'));
+    });
   }
 
   // Montaje automático si el módulo Three.js termina de cargar después de abrir la ficha

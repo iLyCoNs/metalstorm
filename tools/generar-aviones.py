@@ -1383,8 +1383,10 @@ def summarize_weapons(v):
                 nm = f"{d_txt} {n_txt}" if st.get("nameOrder") == "designationThenName" else f"{n_txt} {d_txt}"
         if "gun" in tclass.lower() or mr.startswith("gun:"):
             cstats = (m.get("cannonConfig") or {}).get("baseCannonStats") or []
-            dmg = round(cstats[1], 1) if len(cstats) > 1 else 0
-            rof = round(cstats[2], 1) if len(cstats) > 2 else 0
+            dmg = cstats[1] if len(cstats) > 1 else 0
+            rof_min = cstats[2] if len(cstats) > 2 else 0
+            rof_max = cstats[3] if len(cstats) > 3 else rof_min
+            rof = max(rof_min, rof_max)
             rng = round(cstats[8]) if len(cstats) > 8 else 0
             cat = loc.get(st.get("categoryName", ""), "Cañón")
             out.append({
@@ -1452,14 +1454,45 @@ for k, v in veh.items():
     fuel_reg = round(bvo[17], 1) if len(bvo) > 17 else 0
 
     tracks = []
+    ac_hp_add = 0.0
+    ac_dmg_add = 0.0
+    base_lv14 = {"hp": 0.0, "spd": 0.0, "acc": 0.0, "fuel": 0.0, "fuelReg": 0.0, "gunDmg": 0.0, "mslDmg": 0.0}
+
     for tr in v.get("aircraftUpgradeTrackConfigs") or []:
         tid = tr["_r"] if isinstance(tr, dict) else tr
+        tcfg = ut.get(tid) or {}
         if ":aircraft:" in tid:
+            for u in tcfg.get("upgrades") or []:
+                vs = u.get("vehicleStatsUpgrade") or []
+                if len(vs) > 101:
+                    ac_hp_add += vs[101]
+                cs = u.get("cannonUpgradeStats") or []
+                if len(cs) > 1:
+                    ac_dmg_add += cs[1]
             continue
         ttype = tid.split(":")[1]
         if ttype not in track_templates:
             continue
-        tcfg = ut.get(tid) or {}
+        # Acumular bonos fijos NVL 1-4 (incluidos en todo avión de Ranked Nv. 20)
+        tr_gun_dmg = 0.0
+        tr_msl_dmg = 0.0
+        for u in tcfg.get("upgrades") or []:
+            if u.get("levelZeroBased", 0) >= 4:
+                continue
+            for sp in u.get("statPresentationData") or []:
+                sk = sp.get("statLocKey", "")
+                pv = sp.get("percentValue") or 0.0
+                if sk == "stat_max_hp": base_lv14["hp"] += pv
+                elif sk in ("upgrade_stat_vehicle_spd", "stat_max_speed"): base_lv14["spd"] += pv
+                elif sk in ("stat_acceleration", "stat_acceleration_ab"): base_lv14["acc"] += pv
+                elif sk == "stat_afterburner_fuel": base_lv14["fuel"] += pv
+                elif sk == "upgrade_stat_vehicle_fuel-regen": base_lv14["fuelReg"] += pv
+                elif sk == "stat_damage" and ttype.startswith("cannons"): tr_gun_dmg += pv
+                elif sk == "stat_damage" and ttype.startswith("missile"): tr_msl_dmg += pv
+        if tr_gun_dmg > base_lv14["gunDmg"]:
+            base_lv14["gunDmg"] = tr_gun_dmg
+        if tr_msl_dmg > base_lv14["mslDmg"]:
+            base_lv14["mslDmg"] = tr_msl_dmg
         sub_name = loc.get(tcfg.get("nameLocKey", ""), "") if tcfg.get("nameLocKey") else ""
         tracks.append({
             "type": ttype,
@@ -1488,6 +1521,15 @@ for k, v in veh.items():
         "turn": turn,
         "fuel": fuel,
         "fuelReg": fuel_reg,
+        "lv20": {
+            "hpPct": round((ac_hp_add + base_lv14["hp"]) * 100, 1),
+            "spdPct": round(base_lv14["spd"] * 100, 1),
+            "accPct": round(base_lv14["acc"] * 100, 1),
+            "fuelPct": round(base_lv14["fuel"] * 100, 1),
+            "fuelRegPct": round(base_lv14["fuelReg"] * 100, 1),
+            "gunDmgPct": round((ac_dmg_add + base_lv14["gunDmg"]) * 100, 1),
+            "mslDmgPct": round((ac_dmg_add + (base_lv14["mslDmg"] or 0.65)) * 100, 1),
+        },
         "traits": traits,
         "traitInfo": trait_objs,
         "weapons": summarize_weapons(v),
