@@ -87,6 +87,9 @@
     wbShowAllChips: false,
     briefOpen: false,
     briefLv20: true,
+    briefRivalId: null,    // null (auto #1 rival) | 'meta' | 'none' | '<jetId>'
+    compareRivalId: null,  // rival seleccionado en la subpestaña Comparar 1v1
+    compareLv20: true,
     customChoices: null,   // deep copy of choices if customized
     isCustom: false,
   };
@@ -498,8 +501,12 @@
     const m2 = modeBuild && DATA.mods[modeBuild.mods[1]];
     const modsTip = (m1 && m2) ? `Equipamiento ${state.mode}: ${m1.name} + ${m2.name}` : '';
 
+    const spdPct = Math.min(100, Math.max(18, Math.round(((a.abKmh - 750) / 800) * 100)));
+    const trnPct = Math.min(100, Math.max(18, Math.round(((a.turn - 26) / 16) * 100)));
+    const hpPct = Math.min(100, Math.max(18, Math.round(((a.hp - 80) / 145) * 100)));
+
     return `
-      <div class="jet-card${isSel ? ' selected' : ''}" role="button" tabindex="0" data-jet="${esc(a.id)}">
+      <div class="jet-card jc-card-anim${isSel ? ' selected' : ''}" role="button" tabindex="0" data-jet="${esc(a.id)}">
         <div class="jc-top">
           <div class="jc-badges">
             <span class="jc-role" style="color:${role.color}">${esc(role.short)}</span>
@@ -519,11 +526,19 @@
           <div class="jc-name">${esc(a.display)}</div>
           <div class="jc-arch">${esc(a.archetype)}</div>
         </div>
-        <div class="jc-stats">
-          <div class="jc-stat"><b>${a.hp}</b><span>Vida</span></div>
-          <div class="jc-stat"><b>${a.abKmh}</b><span>km/h</span></div>
-          <div class="jc-stat"><b>${a.turn}°</b><span>Giro</span></div>
-          <div class="jc-stat"><b>${a.fuel}s</b><span>Comb.</span></div>
+        <div class="jc-mini-bars">
+          <div class="jc-mb">
+            <div class="jc-mb-lbl"><span>Vel</span><b>${a.abKmh}</b></div>
+            <div class="jc-mb-trk"><div class="jc-mb-fill" style="width:${spdPct}%;background:#38bdf8"></div></div>
+          </div>
+          <div class="jc-mb">
+            <div class="jc-mb-lbl"><span>Giro</span><b>${a.turn}°</b></div>
+            <div class="jc-mb-trk"><div class="jc-mb-fill" style="width:${trnPct}%;background:#a78bfa"></div></div>
+          </div>
+          <div class="jc-mb">
+            <div class="jc-mb-lbl"><span>Vida</span><b>${a.hp}</b></div>
+            <div class="jc-mb-trk"><div class="jc-mb-fill" style="width:${hpPct}%;background:#34d399"></div></div>
+          </div>
         </div>
         <div class="jc-foot">
           <div class="jc-mods-mini" title="${esc(modsTip)}">
@@ -859,6 +874,8 @@
     state.wbFocusLv = 5 + lvIdx;
     state.wbFocusOpt = opt;
     updateMejorasTrackUI(jet, false);
+    const tpl = DATA.trackTemplates[trType];
+    if (window.Metalstorm3D && tpl) window.Metalstorm3D.pulseUpgrade(tpl.color);
   }
 
   function updateMejorasTrackUI(jet, reload3d = true) {
@@ -1003,6 +1020,7 @@
     if (!wb) return;
     if (!state.selectedJetId) {
       if (window.Metalstorm3D) window.Metalstorm3D.unmount();
+      if (!state.briefOpen && window.MetalstormRadar3D) window.MetalstormRadar3D.unmount();
       wb.hidden = true;
       wb.innerHTML = '';
       return;
@@ -1028,6 +1046,9 @@
     if (state.wbTab !== 'mejoras' && window.Metalstorm3D) {
       window.Metalstorm3D.unmount();
     }
+    if (state.wbTab !== 'comparar' && !state.briefOpen && window.MetalstormRadar3D) {
+      window.MetalstormRadar3D.unmount();
+    }
 
     wb.dataset.renderedJet = jet.id;
     wb.dataset.renderedTab = state.wbTab;
@@ -1037,7 +1058,7 @@
     const choicesMap = getCurrentChoices(jet);
     const live = computeLiveDeltas(jet, choicesMap);
 
-    // Cabecera común ultra-limpia estilo Metalstorm (Volver + Nombre + 3 subpestañas + Modos + Acciones)
+    // Cabecera común ultra-limpia estilo Metalstorm (Volver + Nombre + 4 subpestañas + Modos + Acciones)
     const navHtml = `
       <div class="wb-nav-row">
         <div class="wb-jet-crumb">
@@ -1051,6 +1072,7 @@
           <button type="button" class="wb-subtab${state.wbTab === 'general' ? ' active' : ''}" data-wb-tab="general">Vista General</button>
           <button type="button" class="wb-subtab${state.wbTab === 'mejoras' ? ' active' : ''}" data-wb-tab="mejoras">Mejoras 3D</button>
           <button type="button" class="wb-subtab${state.wbTab === 'equipamiento' ? ' active' : ''}" data-wb-tab="equipamiento">Equipamiento</button>
+          <button type="button" class="wb-subtab${state.wbTab === 'comparar' ? ' active' : ''}" data-wb-tab="comparar">${ico('swords', 'xs')} Comparar 1v1</button>
         </div>
 
         <div class="wb-actions">
@@ -1225,39 +1247,20 @@
 
         ${playbookHtml}
 
-        <div class="wb-stats-panel">
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Vida base → Build</span>
-            <div class="wb-stat-val">${live.hp.val} ${fmtDeltaBadge(live.hp.pct, false)}</div>
-            <span class="wb-stat-base">Base: ${live.hp.base} HP</span>
-          </div>
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Vel. Punta Quemador</span>
-            <div class="wb-stat-val">${live.abKmh.val} ${fmtDeltaBadge(live.abKmh.pct, false)}</div>
-            <span class="wb-stat-base">Base: ${live.abKmh.base} km/h</span>
-          </div>
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Acel. Quemador</span>
-            <div class="wb-stat-val">${live.abAcc.val} ${fmtDeltaBadge(live.abAcc.pct, false)}</div>
-            <span class="wb-stat-base">Base: ${live.abAcc.base} m/s²</span>
-          </div>
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Índice de Giro</span>
-            <div class="wb-stat-val">${live.turn.val}° ${fmtDeltaBadge(live.turn.pct, false)}</div>
-            <span class="wb-stat-base">Base: ${live.turn.base}°/s</span>
-          </div>
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Combustible</span>
-            <div class="wb-stat-val">${live.fuel.val}s ${fmtDeltaBadge(live.fuel.pct, false)}</div>
-            <span class="wb-stat-base">Base: ${live.fuel.base} s</span>
-          </div>
-          <div class="wb-stat-card">
-            <span class="wb-stat-label">Reg. Combustible</span>
-            <div class="wb-stat-val">${live.fuelReg.val}s ${fmtDeltaBadge(live.fuelReg.pct, true)}</div>
-            <span class="wb-stat-base">Base: ${live.fuelReg.base} s</span>
-          </div>
+        <div class="wb-style-strip" id="wbGenStyleStrip">
+          <span class="b-flabel">Probar perfil en vivo:</span>
+          ${DATA.combatStyles.map(cs => `
+            <button type="button" class="wb-style-pill${state.wbStyle === cs.id && !state.isCustom ? ' active' : ''}" data-gen-style="${cs.id}">
+              ${ico(STYLE_ICON_IDS[cs.id] || 'star', 'sm')} ${esc(cs.name)}
+            </button>
+          `).join('')}
+          ${state.isCustom ? `<span class="wb-custom-tag">${ico('edit', 'xs')} Personalizada</span>` : ''}
         </div>
+
+        <div class="wb-telemetry-layout" id="wbGenTelemetry"></div>
       `;
+    } else if (state.wbTab === 'comparar') {
+      bodyHtml = renderCompare1v1Shell(jet);
     } else {
       // EQUIPAMIENTO (Mods Nv. 5 con fundamentación específica + Estrategia Pro + Habilidades)
       const mod1 = DATA.mods[buildObj.mods[0]];
@@ -1390,6 +1393,8 @@
           state.wbFocusLv = 5;
           state.wbFocusOpt = (ch[state.wbTrack] && ch[state.wbTrack][0]) ? 1 : 0;
           updateMejorasTrackUI(jet, false);
+          const tpl = DATA.trackTemplates[state.wbTrack];
+          if (window.Metalstorm3D && tpl) window.Metalstorm3D.pulseUpgrade(tpl.color);
         });
       }
 
@@ -1447,6 +1452,20 @@
           renderWorkbench(true);
         });
       });
+
+      wb.querySelectorAll('[data-gen-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.wbStyle = btn.dataset.genStyle;
+          state.customChoices = null;
+          state.isCustom = false;
+          wb.querySelectorAll('[data-gen-style]').forEach(b => b.classList.toggle('active', b.dataset.genStyle === state.wbStyle));
+          updateGeneralTelemetry(jet, false);
+        });
+      });
+
+      updateGeneralTelemetry(jet, true);
+    } else if (state.wbTab === 'comparar') {
+      bindCompare1v1Events(jet);
     }
   }
 
@@ -1691,6 +1710,7 @@
 
       return {
         rival: r,
+        rivalM: rM,
         rivalTier: r.tiers[mode],
         wins: wins.slice(0, 3),
         caution: RIVAL_CAUTIONS[r.id] || `Respeta su habilidad ${r.active ? r.active.name : ''} y fuerza el duelo en tu rango favorable.`,
@@ -1698,6 +1718,511 @@
     });
   }
 
+  /* ==========================================================================
+     MOTOR DE TELEMETRÍA ANIMADA: RADAR 6 EJES, TWEEN NUMÉRICO, SVG Y 1v1 3D
+     ========================================================================== */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const norm = (v, lo, hi) => clamp(((v - lo) / Math.max(1e-6, hi - lo)) * 100, 10, 100);
+  const metaAvgCache = {};
+
+  function computeRadarScores(jet, m, modsList = []) {
+    const topSpd = m.finalSpdThrust || m.finalSpd;
+    const effTurn = m.finalTurnTerrain || m.finalTurn;
+    const maxMslRng = Math.max(0, ...jet.weapons.filter(w => w.kind === 'missile').map(w => w.rangeKm || 0));
+    const avStats = (m.byTrack && m.byTrack.avionics) || {};
+    const radarBonus = avStats['upgrade_stat_vehicle_radar-rng'] || 0;
+
+    // 6 ejes normalizados en escala unificada Nv. 20 (así cambiar Nv.1 <-> Nv.20 anima el crecimiento real)
+    const spd = Math.round(clamp(norm(topSpd, 780, 1900) * 0.72 + norm(m.finalAcc, 26, 76) * 0.28, 14, 99));
+    const agi = Math.round(clamp(
+      norm(effTurn, 26, 48.5) * 0.72
+      + clamp((m.turnRespAdd + m.rollAdd * 0.7 + m.optManAdd * 0.5) * 0.45, -14, 24)
+      + 10,
+      14, 99
+    ));
+    const hasGun = !!m.gunWeapon && m.gunDpsFinal > 0;
+    const gunPart = hasGun ? norm(m.gunDpsFinal, 120, 1060) : 0;
+    const mslPart = m.mslDmgFinal > 0 ? norm(m.mslDmgFinal, 60, 290) : 35;
+    const dmg = Math.round(clamp(hasGun ? (gunPart * 0.58 + mslPart * 0.42) : mslPart, 14, 99));
+    const hp = Math.round(clamp(
+      norm(m.finalHp, 85, 420)
+      + (m.flareCdAdd < 0 ? 5 : 0)
+      + ((modsList || []).includes('disruptive-flares') ? 4 : 0),
+      14, 99
+    ));
+    const ene = Math.round(clamp(
+      norm(m.finalFuel, 8, 30) * 0.62 + norm(24 - m.finalFuelReg, 2, 16) * 0.38,
+      14, 99
+    ));
+    const rng = Math.round(clamp(
+      norm(maxMslRng, 0, 12) * 0.58
+      + (m.gunRangeFinal ? norm(m.gunRangeFinal, 650, 1260) * 0.27 : 12)
+      + clamp(radarBonus * 0.25, 0, 16),
+      14, 99
+    ));
+
+    const arr = [spd, agi, dmg, hp, ene, rng];
+    const overall = Math.round((spd + agi + dmg + hp + ene + rng) / 6);
+    return { arr, overall, spd, agi, dmg, hp, ene, rng };
+  }
+
+  function computeMetaAvg(mode) {
+    if (metaAvgCache[mode]) return metaAvgCache[mode];
+    const topJets = DATA.aircraft.filter(a => a.tiers[mode] === 'S+');
+    const pool = topJets.length ? topJets : DATA.aircraft.slice(0, 6);
+    const sumArr = [0, 0, 0, 0, 0, 0];
+    let hp = 0, spd = 0, acc = 0, turn = 0, dps = 0, fuel = 0;
+    for (const j of pool) {
+      const b = j.builds[mode];
+      const m = computeFullMetrics(j, b.choices, b.mods, true);
+      const sc = computeRadarScores(j, m, b.mods);
+      for (let i = 0; i < 6; i++) sumArr[i] += sc.arr[i];
+      hp += m.finalHp;
+      spd += (m.finalSpdThrust || m.finalSpd);
+      acc += m.finalAcc;
+      turn += (m.finalTurnTerrain || m.finalTurn);
+      dps += m.gunDpsFinal;
+      fuel += m.finalFuel;
+    }
+    const n = pool.length;
+    const res = {
+      arr: sumArr.map(x => Math.round(x / n)),
+      hp: Math.round(hp / n),
+      spd: Math.round(spd / n),
+      acc: +(acc / n).toFixed(1),
+      turn: +(turn / n).toFixed(1),
+      dps: Math.round(dps / n),
+      fuel: +(fuel / n).toFixed(1),
+    };
+    metaAvgCache[mode] = res;
+    return res;
+  }
+
+  // Animación numérica fluida (easeOutCubic) + destello verde/coral al cambiar
+  const activeTweens = new WeakMap();
+  function tweenStatNumber(el, targetVal, opts = {}) {
+    if (!el || typeof targetVal !== 'number' || Number.isNaN(targetVal)) return;
+    const decimals = opts.decimals ?? 0;
+    const suffix = opts.suffix || '';
+    const lowerIsBetter = !!opts.lowerIsBetter;
+    const duration = opts.duration ?? 420;
+    const prevRaw = el.dataset.prevNum;
+    const fromVal = prevRaw !== undefined ? parseFloat(prevRaw) : (opts.animateFromZero ? targetVal * 0.65 : targetVal);
+
+    if (activeTweens.has(el)) cancelAnimationFrame(activeTweens.get(el));
+    el.dataset.prevNum = String(targetVal);
+
+    const fmt = v => (decimals > 0 ? v.toFixed(decimals) : String(Math.round(v))) + suffix;
+
+    if (prevRaw !== undefined && Math.abs(targetVal - fromVal) > 0.001) {
+      const improved = lowerIsBetter ? (targetVal < fromVal) : (targetVal > fromVal);
+      el.classList.remove('stat-flash-up', 'stat-flash-dn');
+      void el.offsetWidth;
+      el.classList.add(improved ? 'stat-flash-up' : 'stat-flash-dn');
+    }
+
+    if (Math.abs(targetVal - fromVal) < 0.001) {
+      el.textContent = fmt(targetVal);
+      return;
+    }
+
+    const start = performance.now();
+    const tick = now => {
+      const p = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const cur = fromVal + (targetVal - fromVal) * ease;
+      el.textContent = fmt(cur);
+      if (p < 1) {
+        activeTweens.set(el, requestAnimationFrame(tick));
+      } else {
+        el.textContent = fmt(targetVal);
+        activeTweens.delete(el);
+      }
+    };
+    activeTweens.set(el, requestAnimationFrame(tick));
+  }
+
+  function buildMiniSvgRadar(myArr, metaArr) {
+    const cx = 120, cy = 112, R = 76;
+    const labels = ['VEL', 'AGI', 'LET', 'VID', 'ENE', 'ALC'];
+    const pt = (i, pct) => {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const r = (pct / 100) * R;
+      return [+(cx + Math.cos(a) * r).toFixed(1), +(cy + Math.sin(a) * r).toFixed(1)];
+    };
+    const polyPts = arr => arr.map((v, i) => pt(i, v).join(',')).join(' ');
+    const rings = [25, 50, 75, 100].map(lv =>
+      `<polygon points="${[0,1,2,3,4,5].map(i => pt(i, lv).join(',')).join(' ')}" fill="none" stroke="rgba(148,163,184,${lv === 100 ? '.28' : '.14'})" stroke-width="1"/>`
+    ).join('');
+    const spokes = [0,1,2,3,4,5].map(i => {
+      const [x, y] = pt(i, 100);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,.16)" stroke-width="1"/>`;
+    }).join('');
+    const lbls = labels.map((lb, i) => {
+      const [x, y] = pt(i, 122);
+      const win = myArr[i] >= metaArr[i];
+      return `
+        <text x="${x}" y="${y - 3}" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="800" font-family="var(--mono)">${lb}</text>
+        <text x="${x}" y="${y + 8}" text-anchor="middle" fill="${win ? '#4ade80' : '#cbd5e1'}" font-size="9.5" font-weight="900" font-family="var(--mono)">${myArr[i]}</text>
+      `;
+    }).join('');
+    const dots = myArr.map((v, i) => {
+      const [x, y] = pt(i, v);
+      return `<circle cx="${x}" cy="${y}" r="3.4" fill="#34d399" stroke="#08111c" stroke-width="1.3"/>`;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 240 226" aria-label="Radar de perfil de combate">
+        ${rings}
+        ${spokes}
+        <polygon class="wb-radar-poly" points="${polyPts(metaArr)}" fill="rgba(245,158,11,.10)" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <polygon class="wb-radar-poly" points="${polyPts(myArr)}" fill="rgba(52,211,153,.22)" stroke="#34d399" stroke-width="2"/>
+        ${dots}
+        ${lbls}
+      </svg>
+    `;
+  }
+
+  /* ---------- Telemetría Animada en Vista General ---------- */
+  function updateGeneralTelemetry(jet, firstRender = false) {
+    const host = document.getElementById('wbGenTelemetry');
+    if (!host) return;
+    const buildObj = getActiveBuildObj(jet);
+    const choicesMap = getCurrentChoices(jet);
+    const modsList = buildObj.mods || [];
+    const m = computeFullMetrics(jet, choicesMap, modsList, true);
+    const meta = computeMetaAvg(state.mode);
+    const scores = computeRadarScores(jet, m, modsList);
+
+    const cardsSpec = [
+      { id: 'hp',   lbl: 'Vida real (Nv. 20)',       val: m.finalHp,  dec: 0, suf: ' HP',    delta: m.hpAdd,    pct: norm(m.finalHp, 100, 420),    metaPct: norm(meta.hp, 100, 420),    sub: `Promedio S+: ${meta.hp} HP` },
+      { id: 'spd',  lbl: 'Vel. Punta Quemador',      val: m.finalSpdThrust || m.finalSpd, dec: 0, suf: ' km/h', delta: m.spdAdd, pct: norm(m.finalSpdThrust || m.finalSpd, 800, 1900), metaPct: norm(meta.spd, 800, 1900), sub: m.finalSpdThrust ? `Base build ${m.finalSpd} · S+: ${meta.spd}` : `Promedio S+: ${meta.spd} km/h` },
+      { id: 'acc',  lbl: 'Aceleración Quemador',     val: m.finalAcc, dec: 1, suf: ' m/s²',  delta: m.accAdd,   pct: norm(m.finalAcc, 28, 76),     metaPct: norm(meta.acc, 28, 76),     sub: `Promedio S+: ${meta.acc} m/s²` },
+      { id: 'turn', lbl: m.finalTurnTerrain ? 'Giro <150 m (Temerario)' : 'Índice de Giro', val: m.finalTurnTerrain || m.finalTurn, dec: 1, suf: '°/s', delta: m.finalTurnTerrain ? 20 : m.turnAdd, pct: norm(m.finalTurnTerrain || m.finalTurn, 26, 48.5), metaPct: norm(meta.turn, 26, 48.5), sub: `Estándar ${m.finalTurn}°/s · S+: ${meta.turn}°/s` },
+      { id: 'dps',  lbl: m.gunWeapon ? `Cañón (${m.gunWeapon.name})` : 'Misil principal', val: m.gunDpsFinal || m.mslDmgFinal, dec: 0, suf: m.gunDpsFinal ? ' DPS' : ' daño', delta: m.gunDpsFinal ? m.gunDmgAdd : m.mslDmgAdd, pct: m.gunDpsFinal ? norm(m.gunDpsFinal, 120, 1060) : norm(m.mslDmgFinal, 60, 290), metaPct: norm(meta.dps, 120, 1060), sub: m.gunRangeFinal ? `Retícula ${m.gunRangeFinal} m · S+: ${meta.dps} DPS` : `Plataforma misiles` },
+      { id: 'fuel', lbl: 'Combustible / Reg.',       val: m.finalFuel, dec: 1, suf: ' s',    delta: m.fuelAdd,  pct: norm(m.finalFuel, 8, 30),     metaPct: norm(meta.fuel, 8, 30),     sub: `Regenera en ${m.finalFuelReg} s · S+: ${meta.fuel} s` },
+    ];
+
+    if (firstRender || !host.querySelector('.wb-stats-panel')) {
+      host.innerHTML = `
+        <div class="wb-stats-panel animated">
+          ${cardsSpec.map(c => `
+            <div class="wb-stat-card" data-gcard="${c.id}">
+              <span class="wb-stat-label">${esc(c.lbl)}</span>
+              <div class="wb-stat-val"><span class="g-num">0</span> <span class="g-delta">${fmtDeltaBadge(c.delta, false)}</span></div>
+              <div class="wb-stat-meter" title="Línea dorada = Promedio Tier S+ en ${esc(DATA.modes[state.mode].short)}">
+                <div class="wb-stat-meter-fill" style="width:${Math.round(c.pct)}%"></div>
+                <div class="wb-stat-meta-tick" style="left:${Math.round(c.metaPct)}%"></div>
+              </div>
+              <span class="wb-stat-base g-sub">${esc(c.sub)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="wb-svg-radar-card">
+          <div class="wb-svg-radar-head">
+            <h4>${ico('radar', 'sm')} Perfil Nv. 20 vs Meta S+</h4>
+            <span class="b-count-badge" id="wbGenPowerBadge">Índice ${scores.overall}/100</span>
+          </div>
+          <div class="wb-svg-radar-wrap" id="wbGenSvgWrap">${buildMiniSvgRadar(scores.arr, meta.arr)}</div>
+          <div class="wb-svg-radar-foot">
+            <span class="r3d-legend" style="border:none;background:none;padding:0">
+              <span><i class="r3d-dot a"></i>Tu build</span>
+              <span><i class="r3d-dot b"></i>Meta S+</span>
+            </span>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="ms3d-mini-btn" id="wbGenCmpBtn">${ico('swords', 'xs')} 1v1</button>
+              <button type="button" class="ms3d-mini-btn" id="wbGenBriefBtn" style="border-color:rgba(255,191,41,.5);color:#fde68a">${ico('doc', 'xs')} Radar 3D</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('wbGenBriefBtn')?.addEventListener('click', () => openBriefModal());
+      document.getElementById('wbGenCmpBtn')?.addEventListener('click', () => {
+        state.wbTab = 'comparar';
+        renderWorkbench(true);
+      });
+    }
+
+    // Animar números, barras y radar en sitio
+    cardsSpec.forEach(c => {
+      const card = host.querySelector(`[data-gcard="${c.id}"]`);
+      if (!card) return;
+      const lblEl = card.querySelector('.wb-stat-label');
+      const numEl = card.querySelector('.g-num');
+      const delEl = card.querySelector('.g-delta');
+      const fillEl = card.querySelector('.wb-stat-meter-fill');
+      const tickEl = card.querySelector('.wb-stat-meta-tick');
+      const subEl = card.querySelector('.g-sub');
+      if (lblEl) lblEl.textContent = c.lbl;
+      if (numEl) tweenStatNumber(numEl, c.val, { decimals: c.dec, suffix: c.suf, animateFromZero: firstRender });
+      if (delEl) delEl.innerHTML = fmtDeltaBadge(c.delta, false);
+      if (fillEl) fillEl.style.width = `${Math.round(c.pct)}%`;
+      if (tickEl) tickEl.style.left = `${Math.round(c.metaPct)}%`;
+      if (subEl) subEl.textContent = c.sub;
+    });
+
+    const svgWrap = document.getElementById('wbGenSvgWrap');
+    if (svgWrap && !firstRender) svgWrap.innerHTML = buildMiniSvgRadar(scores.arr, meta.arr);
+    const pBadge = document.getElementById('wbGenPowerBadge');
+    if (pBadge) pBadge.textContent = `Índice ${scores.overall}/100`;
+  }
+
+  /* ==========================================================================
+     SUBPESTAÑA COMPARAR 1v1 (DUELO EN VIVO CON RADAR HOLOGRÁFICO THREE.JS)
+     ========================================================================== */
+  function getTopRivalsForMode(jet, mode, count = 6) {
+    const pref = mode === 'SA'
+      ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000', 'rafale']
+      : mode === 'OP'
+        ? ['f22', 'su57', 'rafale', 'tornado', 'su35s', 'f23', 'kf21', 'jas39']
+        : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2', 'f16-v2'];
+    const list = [];
+    for (const rid of pref) {
+      if (rid === jet.id) continue;
+      const r = DATA.aircraft.find(a => a.id === rid);
+      if (r) list.push(r);
+      if (list.length >= count) break;
+    }
+    return list;
+  }
+
+  function renderCompare1v1Shell(jet) {
+    const quickRivals = getTopRivalsForMode(jet, state.mode, 6);
+    if (!state.compareRivalId || state.compareRivalId === jet.id || !DATA.aircraft.some(a => a.id === state.compareRivalId)) {
+      state.compareRivalId = quickRivals[0] ? quickRivals[0].id : DATA.aircraft.find(a => a.id !== jet.id)?.id;
+    }
+    const rival = DATA.aircraft.find(a => a.id === state.compareRivalId) || quickRivals[0];
+    const allOthers = DATA.aircraft.filter(a => a.id !== jet.id).slice().sort((a, b) => a.display.localeCompare(b.display));
+
+    return `
+      <div class="cmp-shell" id="cmpShell">
+        <div class="cmp-topbar">
+          <div class="cmp-fighters">
+            <span class="cmp-fighter-chip">
+              <img src="${esc(jet.img)}" alt="">
+              <span>${esc(jet.display)}</span>
+            </span>
+            <span class="cmp-vs-tag">VS</span>
+            <span class="cmp-fighter-chip b" id="cmpRivalChip">
+              <img src="${esc(rival.img)}" alt="">
+              <span>${esc(rival.display)}</span>
+            </span>
+          </div>
+
+          <div class="cmp-controls">
+            <select class="ms3d-mini-sel" id="cmpRivalSel" aria-label="Elegir avión rival">
+              ${allOthers.map(a => `<option value="${esc(a.id)}"${a.id === rival.id ? ' selected' : ''}>vs ${esc(a.display)} (${a.tiers[state.mode]})</option>`).join('')}
+            </select>
+            <div class="tb-lv-toggle" role="group" aria-label="Nivel de comparativa">
+              <button type="button" class="tb-lv-btn${state.compareLv20 ? ' active' : ''}" data-cmp-lv="20">Nv. 20</button>
+              <button type="button" class="tb-lv-btn${!state.compareLv20 ? ' active' : ''}" data-cmp-lv="1">Nv. 1</button>
+            </div>
+            <button type="button" class="ms3d-mini-btn" id="cmpSwapBtn" title="Intercambiar avión principal con este rival">${ico('swap', 'xs')} Invertir</button>
+          </div>
+        </div>
+
+        <div class="cmp-quick-picks">
+          <span class="b-flabel">Rivales Meta ${esc(DATA.modes[state.mode].short)}:</span>
+          ${quickRivals.map(r => `
+            <button type="button" class="cmp-qpill${r.id === rival.id ? ' active' : ''}" data-cmp-pick="${esc(r.id)}">
+              <img src="${esc(r.img)}" alt="">
+              <span>${esc(r.name)}</span>
+              <span class="b-tier-badge ${(TIER_META[r.tiers[state.mode]] || TIER_META.S).cls}">${esc(r.tiers[state.mode])}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="cmp-stage-grid">
+          <div class="cmp-radar-panel">
+            <div class="r3d-stage-box">
+              <div class="r3d-canvas" id="cmpRadarCanvas"></div>
+              <div class="r3d-overlay" id="cmpRadarLabels"></div>
+              <div class="r3d-hint">
+                <span class="r3d-legend" id="cmpRadarLegend">
+                  <span><i class="r3d-dot a"></i>${esc(jet.name)}</span>
+                  <span><i class="r3d-dot b"></i>${esc(rival.name)}</span>
+                </span>
+                <span class="r3d-drag-tag">Arrastra 3D</span>
+              </div>
+            </div>
+            <div class="cmp-verdict-box" id="cmpVerdictBox"></div>
+          </div>
+
+          <div class="cmp-bars-card">
+            <div class="cmp-bars-head">
+              <h4>${ico('swords', 'sm')} Duelo de telemetría (Pasa el cursor para enfocar eje 3D)</h4>
+              <span class="b-count-badge" id="cmpScoreSummary">—</span>
+            </div>
+            <div id="cmpBarsList" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindCompare1v1Events(jet) {
+    const canvasEl = document.getElementById('cmpRadarCanvas');
+    const overlayEl = document.getElementById('cmpRadarLabels');
+    if (canvasEl && window.MetalstormRadar3D && !state.briefOpen) {
+      window.MetalstormRadar3D.mount(canvasEl, overlayEl);
+    }
+
+    document.getElementById('cmpRivalSel')?.addEventListener('change', e => {
+      state.compareRivalId = e.target.value;
+      updateCompare1v1Data(jet, false);
+    });
+
+    document.querySelectorAll('[data-cmp-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.compareRivalId = btn.dataset.cmpPick;
+        const sel = document.getElementById('cmpRivalSel');
+        if (sel) sel.value = state.compareRivalId;
+        updateCompare1v1Data(jet, false);
+      });
+    });
+
+    document.querySelectorAll('[data-cmp-lv]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.compareLv20 = btn.dataset.cmpLv === '20';
+        document.querySelectorAll('[data-cmp-lv]').forEach(b => b.classList.toggle('active', (b.dataset.cmpLv === '20') === state.compareLv20));
+        updateCompare1v1Data(jet, false);
+      });
+    });
+
+    document.getElementById('cmpSwapBtn')?.addEventListener('click', () => {
+      const targetRival = state.compareRivalId;
+      if (!targetRival || targetRival === jet.id) return;
+      state.compareRivalId = jet.id;
+      selectJet(targetRival, false);
+    });
+
+    updateCompare1v1Data(jet, true);
+  }
+
+  function updateCompare1v1Data(jet, firstRender = false) {
+    const rival = DATA.aircraft.find(a => a.id === state.compareRivalId) || DATA.aircraft.find(a => a.id !== jet.id);
+    if (!rival) return;
+
+    const bA = getActiveBuildObj(jet);
+    const chA = getCurrentChoices(jet);
+    const mA = computeFullMetrics(jet, chA, bA.mods || [], state.compareLv20);
+    const sA = computeRadarScores(jet, mA, bA.mods || []);
+
+    const bB = rival.builds[state.mode];
+    const mB = computeFullMetrics(rival, bB.choices, bB.mods || [], state.compareLv20);
+    const sB = computeRadarScores(rival, mB, bB.mods || []);
+
+    // Sincronizar chips y leyenda
+    const rChip = document.getElementById('cmpRivalChip');
+    if (rChip) rChip.innerHTML = `<img src="${esc(rival.img)}" alt=""><span>${esc(rival.display)}</span>`;
+    const leg = document.getElementById('cmpRadarLegend');
+    if (leg) leg.innerHTML = `<span><i class="r3d-dot a"></i>${esc(jet.name)}</span><span><i class="r3d-dot b"></i>${esc(rival.name)}</span>`;
+    document.querySelectorAll('[data-cmp-pick]').forEach(b => b.classList.toggle('active', b.dataset.cmpPick === rival.id));
+
+    if (window.MetalstormRadar3D && !state.briefOpen) {
+      window.MetalstormRadar3D.setData(sA.arr, sB.arr, { colorA: '#34d399', colorB: '#f59e0b', pulse: !firstRender });
+    }
+
+    const topSpdA = mA.finalSpdThrust || mA.finalSpd;
+    const topSpdB = mB.finalSpdThrust || mB.finalSpd;
+    const turnA = mA.finalTurnTerrain || mA.finalTurn;
+    const turnB = mB.finalTurnTerrain || mB.finalTurn;
+
+    const metrics = [
+      { id: 'hp',   lbl: 'Vida real',            a: mA.finalHp,        b: mB.finalHp,        dec: 0, suf: ' HP',   max: 420,  axis: 3 },
+      { id: 'spd',  lbl: 'Velocidad punta',      a: topSpdA,           b: topSpdB,           dec: 0, suf: ' km/h', max: 1920, axis: 0 },
+      { id: 'acc',  lbl: 'Aceleración',          a: mA.finalAcc,       b: mB.finalAcc,       dec: 1, suf: ' m/s²', max: 78,   axis: 0 },
+      { id: 'turn', lbl: 'Giro efectivo',        a: turnA,             b: turnB,             dec: 1, suf: '°/s',   max: 50,   axis: 1 },
+      { id: 'dps',  lbl: 'Cañón DPS',            a: mA.gunDpsFinal,    b: mB.gunDpsFinal,    dec: 0, suf: ' DPS',  max: 1100, axis: 2 },
+      { id: 'ret',  lbl: 'Alcance retícula',     a: mA.gunRangeFinal,  b: mB.gunRangeFinal,  dec: 0, suf: ' m',    max: 1300, axis: 5 },
+      { id: 'msl',  lbl: 'Misil principal',      a: mA.mslDmgFinal,    b: mB.mslDmgFinal,    dec: 0, suf: ' daño', max: 300,  axis: 2 },
+      { id: 'fuel', lbl: 'Combustible quemador', a: mA.finalFuel,      b: mB.finalFuel,      dec: 1, suf: ' s',    max: 32,   axis: 4 },
+    ];
+
+    let winsA = 0, winsB = 0;
+    metrics.forEach(mt => {
+      if (mt.a > mt.b) winsA++;
+      else if (mt.b > mt.a) winsB++;
+    });
+
+    const sumEl = document.getElementById('cmpScoreSummary');
+    if (sumEl) sumEl.textContent = `${jet.name} ${winsA} – ${winsB} ${rival.name}`;
+
+    const listEl = document.getElementById('cmpBarsList');
+    if (listEl) {
+      if (firstRender || !listEl.children.length) {
+        listEl.innerHTML = metrics.map(mt => `
+          <div class="cmp-bar-row" data-crow="${mt.id}" data-axis="${mt.axis}">
+            <div class="cmp-bar-meta">
+              <span class="cmp-val-a">0</span>
+              <span class="cmp-metric-lbl">${esc(mt.lbl)}</span>
+              <span class="cmp-val-b">0</span>
+            </div>
+            <div class="cmp-duel-tracks">
+              <div class="cmp-track-l"><div class="cmp-fill-a" style="width:0%"></div></div>
+              <div class="cmp-track-r"><div class="cmp-fill-b" style="width:0%"></div></div>
+            </div>
+          </div>
+        `).join('');
+
+        listEl.querySelectorAll('.cmp-bar-row').forEach(row => {
+          row.addEventListener('mouseenter', () => {
+            if (window.MetalstormRadar3D && !state.briefOpen) {
+              window.MetalstormRadar3D.setData(null, null, { highlightAxis: Number(row.dataset.axis), pulse: false });
+            }
+          });
+          row.addEventListener('mouseleave', () => {
+            if (window.MetalstormRadar3D && !state.briefOpen) {
+              window.MetalstormRadar3D.setData(null, null, { highlightAxis: -1, pulse: false });
+            }
+          });
+        });
+      }
+
+      metrics.forEach(mt => {
+        const row = listEl.querySelector(`[data-crow="${mt.id}"]`);
+        if (!row) return;
+        const va = row.querySelector('.cmp-val-a');
+        const vb = row.querySelector('.cmp-val-b');
+        const fa = row.querySelector('.cmp-fill-a');
+        const fb = row.querySelector('.cmp-fill-b');
+        va.classList.toggle('win', mt.a > mt.b);
+        vb.classList.toggle('win', mt.b > mt.a);
+        tweenStatNumber(va, mt.a, { decimals: mt.dec, suffix: mt.suf, animateFromZero: firstRender });
+        tweenStatNumber(vb, mt.b, { decimals: mt.dec, suffix: mt.suf, animateFromZero: firstRender });
+        const refMax = Math.max(mt.max * 0.45, mt.a, mt.b);
+        fa.style.width = `${clamp(Math.round((mt.a / refMax) * 100), 6, 100)}%`;
+        fb.style.width = `${clamp(Math.round((mt.b / refMax) * 100), 6, 100)}%`;
+      });
+    }
+
+    // Veredicto de TTK mutuo y consejo contra su habilidad
+    const ttkAvsB = mA.gunDpsFinal > 0 ? +(mB.finalHp / mA.gunDpsFinal).toFixed(2) : null;
+    const ttkBvsA = mB.gunDpsFinal > 0 ? +(mA.finalHp / mB.gunDpsFinal).toFixed(2) : null;
+    const caution = RIVAL_CAUTIONS[rival.id] || `Respeta ${rival.active ? rival.active.name : 'su habilidad'} y pelea en tu rango óptimo.`;
+    const verdictEl = document.getElementById('cmpVerdictBox');
+    if (verdictEl) {
+      verdictEl.innerHTML = `
+        <h5>${ico('burst', 'xs')} Veredicto 1v1 (${state.compareLv20 ? 'Nv. 20 Ranked' : 'Base Nv. 1'})</h5>
+        <div class="cmp-ttk-row">
+          <div class="cmp-ttk-pill a">
+            Tú derribas a ${esc(rival.name)}
+            <strong>${ttkAvsB ? `~${ttkAvsB} s` : 'Misiles'}</strong>
+          </div>
+          <div class="cmp-ttk-pill b">
+            ${esc(rival.name)} te derriba
+            <strong>${ttkBvsA ? `~${ttkBvsA} s` : 'Misiles'}</strong>
+          </div>
+        </div>
+        <div class="tb-rival-warn" style="margin-top:2px"><strong>Clave vs ${esc(rival.name)}:</strong> ${esc(caution)}</div>
+      `;
+    }
+  }
+
+  /* ==========================================================================
+     POP-UP ELEGANTE CON RADAR 3D Y TELEMETRÍA ANIMADA: INFORME TÁCTICO
+     ========================================================================== */
   function ensureBriefBackdrop() {
     let el = document.getElementById('tbBackdrop');
     if (!el) {
@@ -1724,12 +2249,23 @@
 
   function closeBriefModal() {
     state.briefOpen = false;
+    if (window.MetalstormRadar3D) window.MetalstormRadar3D.unmount();
     const el = document.getElementById('tbBackdrop');
     if (el) {
       el.hidden = true;
       el.innerHTML = '';
     }
     document.body.style.overflow = '';
+    // Si el usuario estaba en la subpestaña Comparar 1v1, restaurar su radar 3D
+    if (state.wbTab === 'comparar' && state.selectedJetId) {
+      const jet = DATA && DATA.aircraft.find(a => a.id === state.selectedJetId);
+      const c = document.getElementById('cmpRadarCanvas');
+      const o = document.getElementById('cmpRadarLabels');
+      if (jet && c && window.MetalstormRadar3D) {
+        window.MetalstormRadar3D.mount(c, o);
+        updateCompare1v1Data(jet, false);
+      }
+    }
   }
 
   document.addEventListener('keydown', e => {
@@ -1745,60 +2281,17 @@
     }
     backdrop.hidden = false;
 
-    const buildObj = getActiveBuildObj(jet);
-    const choicesMap = getCurrentChoices(jet);
-    const modsList = buildObj.mods || [];
-    const m = computeFullMetrics(jet, choicesMap, modsList, state.briefLv20);
-    const mLv20 = state.briefLv20 ? m : computeFullMetrics(jet, choicesMap, modsList, true);
-    const exp = buildProfileExplanation(jet, state.mode, state.wbStyle, state.isCustom, m, modsList);
-    const matchups = computeRivalMatchups(jet, state.mode, mLv20, modsList);
-
     const role = DATA.roles[jet.role];
     const tier = jet.tiers[state.mode];
     const tmeta = TIER_META[tier] || TIER_META.B;
-    const mod1 = DATA.mods[modsList[0]];
-    const mod2 = DATA.mods[modsList[1]];
-    const modAlt = DATA.mods[buildObj.altMod];
-    const modReasons = buildObj.modReasons || [];
+    const allOthers = DATA.aircraft.filter(a => a.id !== jet.id).slice().sort((a, b) => a.display.localeCompare(b.display));
+    const top4Rivals = getTopRivalsForMode(jet, state.mode, 4);
 
-    // Construir 3 badges resumen "Dónde dominas en Ranked"
-    const topEdges = [];
-    if (m.finalTurnTerrain) topEdges.push({ ico: 'turn', txt: `Dogfight <150 m: ${m.finalTurnTerrain}°/s` });
-    else topEdges.push({ ico: 'turn', txt: `Giro base build: ${m.finalTurn}°/s` });
-    if (m.gunDpsFinal) topEdges.push({ ico: 'burst', txt: `Cañón ${m.isLv20 ? 'Nv.20' : 'Nv.1'}: ${m.gunDpsFinal} DPS · ${m.gunRangeFinal} m` });
-    topEdges.push({ ico: 'bolt', txt: `Vel. punta: ${m.finalSpdThrust || m.finalSpd} km/h` });
-    if (modsList.includes('disruptive-flares')) topEdges.push({ ico: 'shield', txt: 'Frontal: -60 % mira rival' });
+    if (!state.briefRivalId || (state.briefRivalId !== 'meta' && state.briefRivalId !== 'none' && (state.briefRivalId === jet.id || !DATA.aircraft.some(a => a.id === state.briefRivalId)))) {
+      state.briefRivalId = top4Rivals[0] ? top4Rivals[0].id : 'meta';
+    }
 
-    const tracksNarrativeHtml = jet.tracks.map(tr => {
-      const tpl = DATA.trackTemplates[tr.type];
-      const picks = choicesMap[tr.type] || [0, 0, 0, 0];
-      const reason = (buildObj.reasons && buildObj.reasons[tr.type]) || '';
-      const chips = picks.map((opt, idx) => {
-        const lv = 5 + idx;
-        const node = tpl.levels[String(lv)] && tpl.levels[String(lv)][opt ? 1 : 0];
-        const cls = opt === 0 ? 'up' : 'dn';
-        return `<span class="tb-tr-chip ${cls}" title="NVL ${lv} (${opt === 0 ? tpl.pathA : tpl.pathB}): ${esc(node ? node.name : '')}">${node && node.icon ? `<img src="${esc(node.icon)}" alt="">` : ''}N${lv} ${ico(opt === 0 ? 'up' : 'down', 'xs')}</span>`;
-      }).join('');
-      return `
-        <div class="tb-track-card" style="--tc:${tpl.color}">
-          <div class="tb-tr-head">
-            <span class="tb-tr-name">${esc(tpl.label)}${tr.subName ? ` <span style="color:var(--muted);font-weight:600">· ${esc(tr.subName)}</span>` : ''}</span>
-            <div class="tb-tr-nodes">${chips}</div>
-          </div>
-          <p class="tb-tr-reason">${esc(reason)}</p>
-        </div>`;
-    }).join('');
-
-    const modMiniHtml = (mod, slot, why, isAlt = false) => mod ? `
-      <div class="tb-mod-mini${isAlt ? ' alt' : ''}">
-        <img src="${esc(mod.img)}" alt="${esc(mod.name)}">
-        <div>
-          <span class="wb-mod-slot">${esc(slot)}</span>
-          <strong>${esc(mod.name)}</strong>
-          <p>${esc(why || mod.desc)}</p>
-        </div>
-      </div>` : '';
-
+    // Construir el cascarón UNA sola vez para que el Radar 3D y las barras animen sin parpadeo
     backdrop.innerHTML = `
       <div class="tb-modal">
         <div class="tb-header">
@@ -1822,17 +2315,69 @@
           </div>
         </div>
 
-        <div class="tb-profile-strip">
+        <div class="tb-profile-strip" id="tbProfileStrip">
           <span class="b-flabel">Comparar perfil:</span>
           ${DATA.combatStyles.map(cs => `
             <button type="button" class="wb-style-pill${state.wbStyle === cs.id && !state.isCustom ? ' active' : ''}" data-tb-style="${cs.id}">
               ${ico(STYLE_ICON_IDS[cs.id] || 'star', 'sm')} ${esc(cs.name)}
             </button>
           `).join('')}
-          ${state.isCustom ? `<span class="wb-custom-tag">${ico('edit', 'xs')} Personalizada</span>` : ''}
+          <span class="wb-custom-tag" id="tbCustomTag" ${state.isCustom ? '' : 'hidden'}>${ico('edit', 'xs')} Personalizada</span>
         </div>
 
         <div class="tb-body">
+          <!-- 0) Escenario Radar Holográfico 3D interactivo (Three.js) -->
+          <section class="tb-section">
+            <div class="tb-sec-head">
+              <h4 class="tb-sec-title">${ico('radar', 'sm')} Radar holográfico 3D de combate</h4>
+              <span class="tb-sec-sub">Cambia de perfil, nivel o rival para ver cómo se transforma tu avión en 3D</span>
+            </div>
+            <div class="tb-radar-stage">
+              <div class="r3d-stage-box">
+                <div class="r3d-canvas" id="tbRadarCanvas"></div>
+                <div class="r3d-overlay" id="tbRadarLabels"></div>
+                <div class="r3d-hint">
+                  <span class="r3d-legend" id="tbRadarLegend"></span>
+                  <span class="r3d-drag-tag">Arrastra 3D</span>
+                </div>
+              </div>
+
+              <div class="tb-radar-side">
+                <div class="tb-power-head">
+                  <div class="tb-ring-wrap">
+                    <svg class="tb-ring-svg" viewBox="0 0 64 64">
+                      <circle class="tb-ring-bg" cx="32" cy="32" r="26"/>
+                      <circle class="tb-ring-fg" id="tbPowerArc" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"/>
+                    </svg>
+                    <span class="tb-ring-num" id="tbPowerNum">0</span>
+                  </div>
+                  <div class="tb-power-meta">
+                    <div class="tb-power-kicker" id="tbPowerKicker">Índice de combate</div>
+                    <div class="tb-power-title" id="tbPowerTitle">—</div>
+                    <div class="tb-power-sub" id="tbPowerSub">—</div>
+                  </div>
+                </div>
+
+                <div class="tb-cmp-box">
+                  <div class="tb-cmp-label">
+                    <span>Superponer en 3D contra:</span>
+                    <span id="tbCmpDeltaTag" style="color:#6ee7b7"></span>
+                  </div>
+                  <div class="tb-cmp-pills" id="tbCmpPills">
+                    <button type="button" class="tb-cmp-pill" data-tb-rival="meta">Promedio S+</button>
+                    ${top4Rivals.map(r => `<button type="button" class="tb-cmp-pill" data-tb-rival="${esc(r.id)}">${esc(r.name)}</button>`).join('')}
+                    <button type="button" class="tb-cmp-pill" data-tb-rival="none">Solo build</button>
+                  </div>
+                  <select class="tb-cmp-sel" id="tbCmpSelect" aria-label="Comparar contra cualquiera de los 46 aviones">
+                    <option value="meta">Promedio Tier S+ (${esc(DATA.modes[state.mode].short)})</option>
+                    <option value="none">Sin superposición (solo mi build)</option>
+                    ${allOthers.map(a => `<option value="${esc(a.id)}">vs ${esc(a.display)} (${a.tiers[state.mode]})</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- 1) Por qué conviene elegir este perfil -->
           <section class="tb-section">
             <div class="tb-sec-head">
@@ -1842,51 +2387,92 @@
             <div class="tb-why-grid">
               <div class="tb-why-card">
                 <h5>Qué desbloquea esta configuración</h5>
-                <p>${esc(exp.why)}</p>
+                <p id="tbWhyTxt"></p>
               </div>
               <div class="tb-why-card alt-col">
                 <h5>Cuándo elegirla y cuándo cambiar</h5>
-                <p>${esc(exp.when)}</p>
+                <p id="tbWhenTxt"></p>
               </div>
             </div>
           </section>
 
-          <!-- 2) Cómo aumentan tus estadísticas reales -->
+          <!-- 2) Cómo aumentan tus estadísticas reales (animadas) -->
           <section class="tb-section">
             <div class="tb-sec-head">
-              <h4 class="tb-sec-title">${ico('bolt', 'sm')} Impacto real en tus estadísticas (${state.briefLv20 ? 'Nivel 20 Ranked' : 'Base Nivel 1'})</h4>
+              <h4 class="tb-sec-title" id="tbStatsTitle">${ico('bolt', 'sm')} Impacto real en tus estadísticas</h4>
               <span class="tb-sec-sub">Incluye NVL 1–20 + NVL 1–4 + elecciones NVL 5–8 + Mods</span>
             </div>
-            <div class="tb-pillars">
+            <div class="tb-pillars" id="tbPillars">
               <div class="tb-pillar" style="--plc:#38bdf8">
                 <h5>Chasis y Energía</h5>
-                <div class="tb-stat-row"><span class="lbl">Vida real</span><span class="val">${m.finalHp} HP ${fmtDeltaBadge(m.hpAdd, false)}</span></div>
-                <div class="tb-stat-row"><span class="lbl">Vel. punta quemador</span><span class="val">${m.finalSpd} km/h ${fmtDeltaBadge(m.spdAdd, false)}</span></div>
-                ${m.finalSpdThrust ? `<div class="tb-stat-row"><span class="lbl">Con Máx. propulsión (&lt;50%)</span><span class="val" style="color:#6ee7b7">${m.finalSpdThrust} km/h</span></div>` : ''}
-                <div class="tb-stat-row"><span class="lbl">Aceleración quemador</span><span class="val">${m.finalAcc} m/s² ${fmtDeltaBadge(m.accAdd, false)}</span></div>
-                <div class="tb-stat-row"><span class="lbl">Combustible / Reg.</span><span class="val">${m.finalFuel}s / ${m.finalFuelReg}s</span></div>
+                <div class="tb-stat-row" data-ts="hp">
+                  <div class="tb-stat-top"><span class="lbl">Vida real</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="spd">
+                  <div class="tb-stat-top"><span class="lbl">Vel. punta quemador</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="spdThrust" hidden>
+                  <div class="tb-stat-top"><span class="lbl">Con Máx. propulsión (&lt;50%)</span><span class="val" style="color:#6ee7b7"><span class="t-num">0</span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill boost" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="acc">
+                  <div class="tb-stat-top"><span class="lbl">Aceleración quemador</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="fuel">
+                  <div class="tb-stat-top"><span class="lbl">Combustible / Reg.</span><span class="val"><span class="t-num">0</span> / <span class="t-num2">0</span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
               </div>
 
               <div class="tb-pillar" style="--plc:#a78bfa">
                 <h5>Agilidad y Dogfight</h5>
-                <div class="tb-stat-row"><span class="lbl">Giro estándar</span><span class="val">${m.finalTurn}°/s ${fmtDeltaBadge(m.turnAdd, false)}</span></div>
-                ${m.finalTurnTerrain ? `<div class="tb-stat-row"><span class="lbl">Giro &lt;150 m (Temerario)</span><span class="val" style="color:#c4b5fd">${m.finalTurnTerrain}°/s <span class="wb-delta pos">+20%</span></span></div>` : ''}
-                <div class="tb-stat-row"><span class="lbl">Respuesta de giro</span><span class="val">${fmtDeltaBadge(m.turnRespAdd, false)}</span></div>
-                <div class="tb-stat-row"><span class="lbl">Índice de balanceo</span><span class="val">${fmtDeltaBadge(m.rollAdd, false)}</span></div>
-                <div class="tb-stat-row"><span class="lbl">Maniobra óptima</span><span class="val">${fmtDeltaBadge(m.optManAdd, false)}</span></div>
+                <div class="tb-stat-row" data-ts="turn">
+                  <div class="tb-stat-top"><span class="lbl">Giro estándar</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="turnTerr" hidden>
+                  <div class="tb-stat-top"><span class="lbl">Giro &lt;150 m (Temerario)</span><span class="val" style="color:#c4b5fd"><span class="t-num">0</span> <span class="wb-delta pos">+20%</span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill violet" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="turnResp">
+                  <div class="tb-stat-top"><span class="lbl">Respuesta de giro</span><span class="val"><span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="roll">
+                  <div class="tb-stat-top"><span class="lbl">Índice de balanceo</span><span class="val"><span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="optMan">
+                  <div class="tb-stat-top"><span class="lbl">Maniobra óptima</span><span class="val"><span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
               </div>
 
               <div class="tb-pillar" style="--plc:#f59e0b">
                 <h5>Letalidad y Defensa</h5>
-                ${m.gunWeapon
-                  ? `<div class="tb-stat-row"><span class="lbl">Cañón (${esc(m.gunWeapon.name)})</span><span class="val">${m.gunDpsFinal} DPS ${fmtDeltaBadge(m.gunDmgAdd, false)}</span></div>
-                     <div class="tb-stat-row"><span class="lbl">Alcance retícula</span><span class="val">${m.gunRangeFinal} m ${fmtDeltaBadge(m.gunRangeAdd, false)}</span></div>`
-                  : `<div class="tb-stat-row"><span class="lbl">Armamento principal</span><span class="val">Plataforma misiles</span></div>`}
-                ${m.mslWeapon
-                  ? `<div class="tb-stat-row"><span class="lbl">Misil (${esc(m.mslWeapon.name)})</span><span class="val">${m.mslDmgFinal} daño ${fmtDeltaBadge(m.mslDmgAdd, false)}</span></div>
-                     <div class="tb-stat-row"><span class="lbl">Fijación / Rapidez</span><span class="val">${m.mslLockFinal}s ${fmtDeltaBadge(m.mslSpdAdd, false)}</span></div>`
-                  : ''}
-                <div class="tb-stat-row"><span class="lbl">Espera bengalas</span><span class="val">${fmtDeltaBadge(m.flareCdAdd, true)}</span></div>
+                <div class="tb-stat-row" data-ts="gun">
+                  <div class="tb-stat-top"><span class="lbl t-lbl">Cañón</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="gunRng">
+                  <div class="tb-stat-top"><span class="lbl">Alcance retícula</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="msl">
+                  <div class="tb-stat-top"><span class="lbl t-lbl">Misil</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="mslLock">
+                  <div class="tb-stat-top"><span class="lbl">Fijación / Rapidez</span><span class="val"><span class="t-num">0</span> <span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill" style="width:0%"></div></div>
+                </div>
+                <div class="tb-stat-row" data-ts="flareCd">
+                  <div class="tb-stat-top"><span class="lbl">Espera bengalas</span><span class="val"><span class="t-del"></span></span></div>
+                  <div class="tb-stat-bar"><div class="tb-stat-bar-fill boost" style="width:0%"></div></div>
+                </div>
               </div>
             </div>
           </section>
@@ -1895,33 +2481,10 @@
           <section class="tb-section">
             <div class="tb-sec-head">
               <h4 class="tb-sec-title">${ico('swords', 'sm')} En qué le ganas a los rivales Meta de Ranked (${esc(DATA.modes[state.mode].short)} · Nv. 20)</h4>
-              <span class="tb-sec-sub">Comparativa matemática directa contra sus builds óptimas</span>
+              <span class="tb-sec-sub">Haz clic en cualquier rival para superponerlo en vivo en el Radar 3D</span>
             </div>
-            <div class="tb-edge-badges">
-              ${topEdges.map(e => `<span class="tb-edge-pill">${ico(e.ico, 'xs')} ${esc(e.txt)}</span>`).join('')}
-            </div>
-            <div class="tb-rivals-grid">
-              ${matchups.map(mu => {
-                const rtm = TIER_META[mu.rivalTier] || TIER_META.S;
-                return `
-                  <div class="tb-rival-card">
-                    <div class="tb-rival-top">
-                      <div class="tb-rival-id">
-                        <img src="${esc(mu.rival.img)}" alt="${esc(mu.rival.display)}">
-                        <div>
-                          <div class="tb-rival-name">vs ${esc(mu.rival.display)}</div>
-                          <div class="tb-rival-role">${esc(mu.rival.archetype)}</div>
-                        </div>
-                      </div>
-                      <span class="b-tier-badge ${rtm.cls}">${esc(mu.rivalTier)}</span>
-                    </div>
-                    <ul class="tb-rival-wins">
-                      ${mu.wins.map(w => `<li>${ico('check', 'xs')}<span>${esc(w)}</span></li>`).join('')}
-                    </ul>
-                    <div class="tb-rival-warn"><strong>Ojo:</strong> ${esc(mu.caution)}</div>
-                  </div>`;
-              }).join('')}
-            </div>
+            <div class="tb-edge-badges" id="tbEdgeBadges"></div>
+            <div class="tb-rivals-grid" id="tbRivalsGrid"></div>
           </section>
 
           <!-- 4) Relato ordenado rama por rama NVL 5-8 + Mods -->
@@ -1930,12 +2493,8 @@
               <h4 class="tb-sec-title">${ico('tiers', 'sm')} Explicación rama por rama (NVL 5–8) y Equipamiento</h4>
               <span class="tb-sec-sub" style="display:inline-flex;align-items:center;gap:4px">${ico('up', 'xs')} Arriba (Ruta A) · ${ico('down', 'xs')} Abajo (Ruta B)</span>
             </div>
-            <div class="tb-tracks-list">${tracksNarrativeHtml}</div>
-            <div class="tb-mods-row">
-              ${modMiniHtml(mod1, 'Ranura 1', modReasons[0])}
-              ${modMiniHtml(mod2, 'Ranura 2', modReasons[1])}
-              ${modMiniHtml(modAlt, 'Alt. según mapa', modReasons[2], true)}
-            </div>
+            <div class="tb-tracks-list" id="tbTracksList"></div>
+            <div class="tb-mods-row" id="tbModsRow"></div>
           </section>
         </div>
 
@@ -1943,13 +2502,21 @@
           <span class="tb-foot-note">Cálculos basados en los archivos oficiales de Metalstorm · Pulsa ESC para cerrar</span>
           <div class="wb-actions">
             <button type="button" class="wb-btn" id="tbCopyBriefBtn">${ico('copy', 'sm')} Copiar informe</button>
+            <button type="button" class="wb-btn" id="tbGoCmpBtn">${ico('swords', 'sm')} Comparar 1v1</button>
             <button type="button" class="wb-btn primary" id="tbGo3dBtn">Ajustar en Mejoras 3D</button>
           </div>
         </div>
       </div>
     `;
 
-    // Bind Modal events
+    // Montar Radar 3D Three.js dentro del pop-up
+    const rCanvas = document.getElementById('tbRadarCanvas');
+    const rOverlay = document.getElementById('tbRadarLabels');
+    if (rCanvas && window.MetalstormRadar3D) {
+      window.MetalstormRadar3D.mount(rCanvas, rOverlay);
+    }
+
+    // Bind eventos persistentes (sin destruir el modal ni el canvas WebGL)
     document.getElementById('tbCloseBtn')?.addEventListener('click', closeBriefModal);
     document.getElementById('tbGo3dBtn')?.addEventListener('click', () => {
       closeBriefModal();
@@ -1958,11 +2525,20 @@
         renderWorkbench(true);
       }
     });
+    document.getElementById('tbGoCmpBtn')?.addEventListener('click', () => {
+      if (state.briefRivalId && state.briefRivalId !== 'meta' && state.briefRivalId !== 'none') {
+        state.compareRivalId = state.briefRivalId;
+      }
+      closeBriefModal();
+      state.wbTab = 'comparar';
+      renderWorkbench(true);
+    });
 
     backdrop.querySelectorAll('.tb-lv-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.briefLv20 = btn.dataset.tbLv === '20';
-        renderBriefModal();
+        backdrop.querySelectorAll('.tb-lv-btn').forEach(b => b.classList.toggle('active', (b.dataset.tbLv === '20') === state.briefLv20));
+        updateBriefModalData(false);
       });
     });
 
@@ -1971,45 +2547,365 @@
         state.wbStyle = btn.dataset.tbStyle;
         state.customChoices = null;
         state.isCustom = false;
-        renderBriefModal();
-        // Sincronizar Workbench detrás sin destruir Three.js
+        updateBriefModalData(false);
         renderWorkbench(false);
       });
     });
 
+    backdrop.querySelectorAll('[data-tb-rival]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.briefRivalId = btn.dataset.tbRival;
+        updateBriefModalData(false);
+      });
+    });
+
+    document.getElementById('tbCmpSelect')?.addEventListener('change', e => {
+      state.briefRivalId = e.target.value;
+      updateBriefModalData(false);
+    });
+
     document.getElementById('tbCopyBriefBtn')?.addEventListener('click', () => {
+      const curJet = DATA.aircraft.find(a => a.id === state.selectedJetId);
+      if (!curJet) return;
+      const bObj = getActiveBuildObj(curJet);
+      const chMap = getCurrentChoices(curJet);
+      const m20 = computeFullMetrics(curJet, chMap, bObj.mods || [], true);
+      const expNow = buildProfileExplanation(curJet, state.mode, state.wbStyle, state.isCustom, m20, bObj.mods || []);
       const styleTitle = state.isCustom ? 'Personalizada' : (DATA.combatStyles.find(x => x.id === state.wbStyle)?.name || 'Óptima');
+      const m1 = DATA.mods[(bObj.mods || [])[0]];
+      const m2 = DATA.mods[(bObj.mods || [])[1]];
+      const mAlt = DATA.mods[bObj.altMod];
       const lines = [
-        `[INFORME TÁCTICO] ${jet.display} — ${DATA.modes[state.mode].name} (Tier ${tier}) · Perfil: ${styleTitle}`,
+        `[INFORME TÁCTICO] ${curJet.display} — ${DATA.modes[state.mode].name} (Tier ${curJet.tiers[state.mode]}) · Perfil: ${styleTitle}`,
         '',
-        `Por qué elegirlo: ${exp.why}`,
-        `Cuándo usarlo: ${exp.when}`,
+        `Por qué elegirlo: ${expNow.why}`,
+        `Cuándo usarlo: ${expNow.when}`,
         '',
-        `Stats Nv.20: ${mLv20.finalHp} HP | ${mLv20.finalSpd} km/h | ${mLv20.finalTurn}°/s${mLv20.finalTurnTerrain ? ' (' + mLv20.finalTurnTerrain + '°/s <150m)' : ''} | ${mLv20.finalFuel}s comb.${mLv20.gunDpsFinal ? ' | Cañón ' + mLv20.gunDpsFinal + ' DPS (' + mLv20.gunRangeFinal + ' m)' : ''}`,
+        `Stats Nv.20: ${m20.finalHp} HP | ${m20.finalSpd} km/h | ${m20.finalTurn}°/s${m20.finalTurnTerrain ? ' (' + m20.finalTurnTerrain + '°/s <150m)' : ''} | ${m20.finalFuel}s comb.${m20.gunDpsFinal ? ' | Cañón ' + m20.gunDpsFinal + ' DPS (' + m20.gunRangeFinal + ' m)' : ''}`,
         '',
       ];
-      for (const tr of jet.tracks) {
+      for (const tr of curJet.tracks) {
         const tpl = DATA.trackTemplates[tr.type];
-        const picks = choicesMap[tr.type] || [0, 0, 0, 0];
-        lines.push(`- ${tpl.label}: ${picks.map((p, idx) => `N${5 + idx} ${p === 0 ? 'Arriba' : 'Abajo'}`).join(' · ')} — ${(buildObj.reasons && buildObj.reasons[tr.type]) || ''}`);
+        const picks = chMap[tr.type] || [0, 0, 0, 0];
+        lines.push(`- ${tpl.label}: ${picks.map((p, idx) => `N${5 + idx} ${p === 0 ? 'Arriba' : 'Abajo'}`).join(' · ')} — ${(bObj.reasons && bObj.reasons[tr.type]) || ''}`);
       }
       lines.push('');
-      lines.push(`[MODS NV.5] ${mod1 ? mod1.name : ''} + ${mod2 ? mod2.name : ''}${modAlt ? ' (Alt: ' + modAlt.name + ')' : ''}`);
+      lines.push(`[MODS NV.5] ${m1 ? m1.name : ''} + ${m2 ? m2.name : ''}${mAlt ? ' (Alt: ' + mAlt.name + ')' : ''}`);
       navigator.clipboard?.writeText(lines.join('\n'))
         .then(() => showToast('Informe táctico copiado al portapapeles'))
         .catch(() => showToast('No se pudo copiar automáticamente'));
     });
+
+    updateBriefModalData(true);
   }
 
-  // Montaje automático si el módulo Three.js termina de cargar después de abrir la ficha
+  function updateBriefModalData(firstRender = false) {
+    const backdrop = document.getElementById('tbBackdrop');
+    const jet = DATA && DATA.aircraft.find(a => a.id === state.selectedJetId);
+    if (!backdrop || !jet || !state.briefOpen) return;
+
+    const buildObj = getActiveBuildObj(jet);
+    const choicesMap = getCurrentChoices(jet);
+    const modsList = buildObj.mods || [];
+    const m = computeFullMetrics(jet, choicesMap, modsList, state.briefLv20);
+    const mLv20 = state.briefLv20 ? m : computeFullMetrics(jet, choicesMap, modsList, true);
+    const myScores = computeRadarScores(jet, m, modsList);
+    const exp = buildProfileExplanation(jet, state.mode, state.wbStyle, state.isCustom, m, modsList);
+    const matchups = computeRivalMatchups(jet, state.mode, mLv20, modsList);
+
+    // Actualizar pills de perfil
+    backdrop.querySelectorAll('[data-tb-style]').forEach(btn => {
+      btn.classList.toggle('active', !state.isCustom && btn.dataset.tbStyle === state.wbStyle);
+    });
+    const custTag = document.getElementById('tbCustomTag');
+    if (custTag) custTag.hidden = !state.isCustom;
+
+    // Resolver superposición 3D (Meta S+ / Rival concreto / Ninguna)
+    let cmpScores = null;
+    let cmpLabel = '';
+    if (state.briefRivalId === 'meta') {
+      const meta = computeMetaAvg(state.mode);
+      cmpScores = meta.arr;
+      cmpLabel = `Promedio S+`;
+    } else if (state.briefRivalId && state.briefRivalId !== 'none') {
+      const rv = DATA.aircraft.find(a => a.id === state.briefRivalId);
+      if (rv) {
+        const rb = rv.builds[state.mode];
+        const rm = computeFullMetrics(rv, rb.choices, rb.mods || [], state.briefLv20);
+        cmpScores = computeRadarScores(rv, rm, rb.mods || []).arr;
+        cmpLabel = rv.name;
+      }
+    }
+
+    // Sincronizar selector de rival y leyenda 3D
+    backdrop.querySelectorAll('[data-tb-rival]').forEach(b => b.classList.toggle('active', b.dataset.tbRival === state.briefRivalId));
+    const cmpSel = document.getElementById('tbCmpSelect');
+    if (cmpSel && state.briefRivalId) cmpSel.value = state.briefRivalId;
+    const legEl = document.getElementById('tbRadarLegend');
+    if (legEl) {
+      legEl.innerHTML = `<span><i class="r3d-dot a"></i>${esc(jet.name)}</span>`
+        + (cmpLabel ? `<span><i class="r3d-dot b"></i>${esc(cmpLabel)}</span>` : '');
+    }
+
+    if (window.MetalstormRadar3D) {
+      window.MetalstormRadar3D.setData(myScores.arr, cmpScores, { colorA: '#34d399', colorB: '#f59e0b', pulse: true });
+    }
+
+    // Anillo animado de Índice Global de Poder (0-100)
+    const arcEl = document.getElementById('tbPowerArc');
+    const pNum = document.getElementById('tbPowerNum');
+    const circ = 163.36;
+    if (arcEl) {
+      const offset = circ * (1 - myScores.overall / 100);
+      if (firstRender) {
+        arcEl.style.strokeDashoffset = String(circ);
+        requestAnimationFrame(() => { arcEl.style.strokeDashoffset = String(offset.toFixed(1)); });
+      } else {
+        arcEl.style.strokeDashoffset = String(offset.toFixed(1));
+      }
+      arcEl.style.stroke = myScores.overall >= 72 ? '#34d399' : (myScores.overall >= 58 ? '#38bdf8' : '#fbbf24');
+    }
+    if (pNum) tweenStatNumber(pNum, myScores.overall, { decimals: 0, animateFromZero: firstRender });
+
+    const styleName = state.isCustom ? 'Build personalizada' : (DATA.combatStyles.find(x => x.id === state.wbStyle)?.name || 'Óptimo del modo');
+    const pKicker = document.getElementById('tbPowerKicker');
+    const pTitle = document.getElementById('tbPowerTitle');
+    const pSub = document.getElementById('tbPowerSub');
+    if (pKicker) pKicker.textContent = `Índice global · ${state.briefLv20 ? 'Nv. 20 Ranked' : 'Base Nv. 1'}`;
+    if (pTitle) pTitle.textContent = styleName;
+    if (pSub) {
+      const axisNames = ['Velocidad', 'Agilidad', 'Letalidad', 'Vida', 'Energía', 'Alcance'];
+      const topIdx = myScores.arr.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => axisNames[x[1]]);
+      pSub.textContent = `Puntos fuertes: ${topIdx.join(' + ')}`;
+    }
+    const dTag = document.getElementById('tbCmpDeltaTag');
+    if (dTag) {
+      if (cmpScores) {
+        const cmpAvg = Math.round(cmpScores.reduce((a, b) => a + b, 0) / 6);
+        const diff = myScores.overall - cmpAvg;
+        dTag.textContent = `${diff >= 0 ? '+' : ''}${diff} pts vs ${cmpLabel}`;
+        dTag.style.color = diff >= 0 ? '#4ade80' : '#fbbf24';
+      } else {
+        dTag.textContent = '';
+      }
+    }
+
+    // Bloque 1: textos por qué / cuándo
+    const whyEl = document.getElementById('tbWhyTxt');
+    const whenEl = document.getElementById('tbWhenTxt');
+    if (whyEl) whyEl.textContent = exp.why;
+    if (whenEl) whenEl.textContent = exp.when;
+
+    // Bloque 2: animar cada fila de los 3 pilares (números + barras)
+    const stTitle = document.getElementById('tbStatsTitle');
+    if (stTitle) stTitle.innerHTML = `${ico('bolt', 'sm')} Impacto real en tus estadísticas (${state.briefLv20 ? 'Nivel 20 Ranked' : 'Base Nivel 1'})`;
+
+    const setRow = (key, opts) => {
+      const row = backdrop.querySelector(`[data-ts="${key}"]`);
+      if (!row) return;
+      row.hidden = !!opts.hidden;
+      if (opts.hidden) return;
+      const lbl = row.querySelector('.t-lbl');
+      if (lbl && opts.label) lbl.textContent = opts.label;
+      const n1 = row.querySelector('.t-num');
+      if (n1 && typeof opts.num === 'number') {
+        tweenStatNumber(n1, opts.num, { decimals: opts.dec || 0, suffix: opts.suf || '', lowerIsBetter: !!opts.lowerIsBetter, animateFromZero: firstRender });
+      } else if (n1 && opts.text !== undefined) {
+        n1.textContent = opts.text;
+      }
+      const n2 = row.querySelector('.t-num2');
+      if (n2 && typeof opts.num2 === 'number') {
+        tweenStatNumber(n2, opts.num2, { decimals: opts.dec2 || 0, suffix: opts.suf2 || '', lowerIsBetter: true, animateFromZero: firstRender });
+      }
+      const del = row.querySelector('.t-del');
+      if (del && opts.delta !== undefined) {
+        del.innerHTML = fmtDeltaBadge(opts.delta, !!opts.lowerIsBetter);
+      }
+      const bar = row.querySelector('.tb-stat-bar-fill');
+      if (bar && typeof opts.barPct === 'number') {
+        const w = `${clamp(Math.round(opts.barPct), 4, 100)}%`;
+        if (firstRender) {
+          bar.style.width = '0%';
+          requestAnimationFrame(() => { bar.style.width = w; });
+        } else {
+          bar.style.width = w;
+        }
+      }
+    };
+
+    const hpMax = state.briefLv20 ? 420 : 240;
+    const dpsMax = state.briefLv20 ? 1100 : 480;
+    setRow('hp',       { num: m.finalHp, suf: ' HP', delta: m.hpAdd, barPct: norm(m.finalHp, 70, hpMax) });
+    setRow('spd',      { num: m.finalSpd, suf: ' km/h', delta: m.spdAdd, barPct: norm(m.finalSpd, 780, 1850) });
+    setRow('spdThrust',{ hidden: !m.finalSpdThrust, num: m.finalSpdThrust || 0, suf: ' km/h', barPct: norm(m.finalSpdThrust || 0, 780, 1950) });
+    setRow('acc',      { num: m.finalAcc, dec: 1, suf: ' m/s²', delta: m.accAdd, barPct: norm(m.finalAcc, 25, 76) });
+    setRow('fuel',     { num: m.finalFuel, dec: 1, suf: 's', num2: m.finalFuelReg, dec2: 1, suf2: 's', barPct: norm(m.finalFuel, 8, 30) });
+
+    setRow('turn',     { num: m.finalTurn, dec: 1, suf: '°/s', delta: m.turnAdd, barPct: norm(m.finalTurn, 26, 44) });
+    setRow('turnTerr', { hidden: !m.finalTurnTerrain, num: m.finalTurnTerrain || 0, dec: 1, suf: '°/s', barPct: norm(m.finalTurnTerrain || 0, 26, 50) });
+    setRow('turnResp', { delta: m.turnRespAdd, barPct: clamp(45 + m.turnRespAdd * 1.4, 8, 100) });
+    setRow('roll',     { delta: m.rollAdd, barPct: clamp(45 + m.rollAdd * 1.6, 8, 100) });
+    setRow('optMan',   { delta: m.optManAdd, barPct: clamp(35 + m.optManAdd * 1.2, 8, 100) });
+
+    if (m.gunWeapon) {
+      setRow('gun',    { label: `Cañón (${m.gunWeapon.name})`, num: m.gunDpsFinal, suf: ' DPS', delta: m.gunDmgAdd, barPct: norm(m.gunDpsFinal, 100, dpsMax) });
+      setRow('gunRng', { num: m.gunRangeFinal, suf: ' m', delta: m.gunRangeAdd, barPct: norm(m.gunRangeFinal, 600, 1280) });
+    } else {
+      setRow('gun',    { label: 'Armamento principal', text: 'Plataforma misiles', delta: 0, barPct: 50 });
+      setRow('gunRng', { hidden: true });
+    }
+    if (m.mslWeapon) {
+      setRow('msl',     { label: `Misil (${m.mslWeapon.name})`, num: m.mslDmgFinal, suf: ' daño', delta: m.mslDmgAdd, barPct: norm(m.mslDmgFinal, 50, state.briefLv20 ? 290 : 150) });
+      setRow('mslLock', { num: m.mslLockFinal, dec: 2, suf: 's', delta: m.mslSpdAdd, lowerIsBetter: false, barPct: norm(2.4 - m.mslLockFinal, 0.2, 2.0) });
+    } else {
+      setRow('msl',     { hidden: true });
+      setRow('mslLock', { hidden: true });
+    }
+    setRow('flareCd', { delta: m.flareCdAdd, lowerIsBetter: true, barPct: clamp(50 - m.flareCdAdd * 4.2, 12, 100) });
+
+    // Bloque 3: Badges resumen + Tarjetas de 4 Rivales Meta (clickeables para superponer en 3D)
+    const topEdges = [];
+    if (m.finalTurnTerrain) topEdges.push({ ico: 'turn', txt: `Dogfight <150 m: ${m.finalTurnTerrain}°/s` });
+    else topEdges.push({ ico: 'turn', txt: `Giro base build: ${m.finalTurn}°/s` });
+    if (m.gunDpsFinal) topEdges.push({ ico: 'burst', txt: `Cañón ${m.isLv20 ? 'Nv.20' : 'Nv.1'}: ${m.gunDpsFinal} DPS · ${m.gunRangeFinal} m` });
+    topEdges.push({ ico: 'bolt', txt: `Vel. punta: ${m.finalSpdThrust || m.finalSpd} km/h` });
+    if (modsList.includes('disruptive-flares')) topEdges.push({ ico: 'shield', txt: 'Frontal: -60 % mira rival' });
+
+    const edgeEl = document.getElementById('tbEdgeBadges');
+    if (edgeEl) edgeEl.innerHTML = topEdges.map(e => `<span class="tb-edge-pill">${ico(e.ico, 'xs')} ${esc(e.txt)}</span>`).join('');
+
+    const rGrid = document.getElementById('tbRivalsGrid');
+    if (rGrid) {
+      const myTop = mLv20.finalSpdThrust || mLv20.finalSpd;
+      const myTrn = mLv20.finalTurnTerrain || mLv20.finalTurn;
+      rGrid.innerHTML = matchups.map(mu => {
+        const rtm = TIER_META[mu.rivalTier] || TIER_META.S;
+        const rM = mu.rivalM;
+        const rTop = rM.finalSpdThrust || rM.finalSpd;
+        const rTrn = rM.finalTurnTerrain || rM.finalTurn;
+        const isActive = state.briefRivalId === mu.rival.id;
+        const miniBar = (lbl, meVal, rvVal, maxV, suf) => {
+          const mp = clamp(Math.round((meVal / maxV) * 100), 8, 100);
+          const rp = clamp(Math.round((rvVal / maxV) * 100), 8, 98);
+          const cls = meVal >= rvVal ? 'win' : 'lose';
+          return `
+            <div class="tb-rmb-item">
+              <div class="tb-rmb-top"><span>${lbl}</span><b class="${cls}">${meVal}${suf}</b></div>
+              <div class="tb-rmb-track"><div class="tb-rmb-me" style="width:${mp}%"></div><div class="tb-rmb-rv" style="left:${rp}%" title="${esc(mu.rival.name)}: ${rvVal}${suf}"></div></div>
+            </div>`;
+        };
+        return `
+          <div class="tb-rival-card${isActive ? ' active-cmp' : ''}" data-pick-rival="${esc(mu.rival.id)}" title="Clic para comparar contra ${esc(mu.rival.display)} en el Radar 3D">
+            <div class="tb-rival-top">
+              <div class="tb-rival-id">
+                <img src="${esc(mu.rival.img)}" alt="${esc(mu.rival.display)}">
+                <div>
+                  <div class="tb-rival-name">vs ${esc(mu.rival.display)}</div>
+                  <div class="tb-rival-role">${esc(mu.rival.archetype)}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${isActive ? '<span class="tb-rival-badge-3d">En 3D</span>' : ''}
+                <span class="b-tier-badge ${rtm.cls}">${esc(mu.rivalTier)}</span>
+              </div>
+            </div>
+            <div class="tb-rival-mini-bars">
+              ${miniBar('Vel', myTop, rTop, 1920, '')}
+              ${miniBar('Giro', myTrn, rTrn, 50, '°')}
+              ${miniBar('DPS', mLv20.gunDpsFinal, rM.gunDpsFinal, 1100, '')}
+              ${miniBar('Vida', mLv20.finalHp, rM.finalHp, 420, '')}
+            </div>
+            <ul class="tb-rival-wins">
+              ${mu.wins.map(w => `<li>${ico('check', 'xs')}<span>${esc(w)}</span></li>`).join('')}
+            </ul>
+            <div class="tb-rival-warn"><strong>Ojo:</strong> ${esc(mu.caution)}</div>
+          </div>`;
+      }).join('');
+
+      rGrid.querySelectorAll('[data-pick-rival]').forEach(card => {
+        card.addEventListener('click', () => {
+          state.briefRivalId = card.dataset.pickRival;
+          updateBriefModalData(false);
+          const modalBody = backdrop.querySelector('.tb-body');
+          if (modalBody && modalBody.scrollTop > 360) {
+            modalBody.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+    }
+
+    // Bloque 4: Relato rama por rama + Mods
+    const tracksEl = document.getElementById('tbTracksList');
+    if (tracksEl) {
+      tracksEl.innerHTML = jet.tracks.map(tr => {
+        const tpl = DATA.trackTemplates[tr.type];
+        const picks = choicesMap[tr.type] || [0, 0, 0, 0];
+        const reason = (buildObj.reasons && buildObj.reasons[tr.type]) || '';
+        const chips = picks.map((opt, idx) => {
+          const lv = 5 + idx;
+          const node = tpl.levels[String(lv)] && tpl.levels[String(lv)][opt ? 1 : 0];
+          const cls = opt === 0 ? 'up' : 'dn';
+          return `<span class="tb-tr-chip ${cls}" title="NVL ${lv} (${opt === 0 ? tpl.pathA : tpl.pathB}): ${esc(node ? node.name : '')}">${node && node.icon ? `<img src="${esc(node.icon)}" alt="">` : ''}N${lv} ${ico(opt === 0 ? 'up' : 'down', 'xs')}</span>`;
+        }).join('');
+        return `
+          <div class="tb-track-card" style="--tc:${tpl.color}">
+            <div class="tb-tr-head">
+              <span class="tb-tr-name">${esc(tpl.label)}${tr.subName ? ` <span style="color:var(--muted);font-weight:600">· ${esc(tr.subName)}</span>` : ''}</span>
+              <div class="tb-tr-nodes">${chips}</div>
+            </div>
+            <p class="tb-tr-reason">${esc(reason)}</p>
+          </div>`;
+      }).join('');
+    }
+
+    const mod1 = DATA.mods[modsList[0]];
+    const mod2 = DATA.mods[modsList[1]];
+    const modAlt = DATA.mods[buildObj.altMod];
+    const modReasons = buildObj.modReasons || [];
+    const modMiniHtml = (mod, slot, why, isAlt = false) => mod ? `
+      <div class="tb-mod-mini${isAlt ? ' alt' : ''}">
+        <img src="${esc(mod.img)}" alt="${esc(mod.name)}">
+        <div>
+          <span class="wb-mod-slot">${esc(slot)}</span>
+          <strong>${esc(mod.name)}</strong>
+          <p>${esc(why || mod.desc)}</p>
+        </div>
+      </div>` : '';
+    const modsEl = document.getElementById('tbModsRow');
+    if (modsEl) {
+      modsEl.innerHTML = modMiniHtml(mod1, 'Ranura 1', modReasons[0])
+        + modMiniHtml(mod2, 'Ranura 2', modReasons[1])
+        + modMiniHtml(modAlt, 'Alt. según mapa', modReasons[2], true);
+    }
+  }
+
+  // Montaje automático si el módulo Three.js termina de cargar después de abrir la ficha o el radar
   window.addEventListener('ms3d-ready', () => {
-    if (!DATA || !state.selectedJetId || state.wbTab !== 'mejoras') return;
+    if (!DATA || !state.selectedJetId) return;
     const jet = DATA.aircraft.find(a => a.id === state.selectedJetId);
-    const canvasHost = document.getElementById('ms3dCanvas');
-    if (jet && canvasHost && window.Metalstorm3D) {
-      window.Metalstorm3D.mount(canvasHost);
-      window.Metalstorm3D.setWireframe(state.wbWireframe);
-      updateMejorasTrackUI(jet, true);
+    if (!jet) return;
+    if (state.wbTab === 'mejoras') {
+      const canvasHost = document.getElementById('ms3dCanvas');
+      if (canvasHost && window.Metalstorm3D) {
+        window.Metalstorm3D.mount(canvasHost);
+        window.Metalstorm3D.setWireframe(state.wbWireframe);
+        updateMejorasTrackUI(jet, true);
+      }
+    }
+    if (state.briefOpen && window.MetalstormRadar3D) {
+      const rc = document.getElementById('tbRadarCanvas');
+      const ro = document.getElementById('tbRadarLabels');
+      if (rc) {
+        window.MetalstormRadar3D.mount(rc, ro);
+        updateBriefModalData(false);
+      }
+    } else if (state.wbTab === 'comparar' && window.MetalstormRadar3D) {
+      const cc = document.getElementById('cmpRadarCanvas');
+      const co = document.getElementById('cmpRadarLabels');
+      if (cc) {
+        window.MetalstormRadar3D.mount(cc, co);
+        updateCompare1v1Data(jet, false);
+      }
     }
   });
 

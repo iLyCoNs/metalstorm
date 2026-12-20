@@ -1283,10 +1283,440 @@ main{transition:max-width .28s ease}
 }
 .tb-foot-note{font-size:11.5px;color:var(--muted)}
 
+/* ==========================================================================
+   TELEMETRÍA ANIMADA, RADAR HOLOGRÁFICO 3D Y COMPARADOR 1v1
+   ========================================================================== */
+@keyframes statPulseUp{
+  0%{color:#4ade80;text-shadow:0 0 14px rgba(74,222,128,.75);transform:scale(1.06)}
+  100%{color:#fff;text-shadow:none;transform:scale(1)}
+}
+@keyframes statPulseDn{
+  0%{color:#fb7185;text-shadow:0 0 14px rgba(251,113,133,.65);transform:scale(1.05)}
+  100%{color:#fff;text-shadow:none;transform:scale(1)}
+}
+@keyframes cardFadeUp{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+.stat-flash-up{animation:statPulseUp .55s cubic-bezier(.16,1,.3,1)}
+.stat-flash-dn{animation:statPulseDn .55s cubic-bezier(.16,1,.3,1)}
+.wb-custom-tag[hidden],.tb-stat-row[hidden]{display:none !important}
+
+/* Escenario 3D Holográfico dentro del Pop-Up Informe Táctico */
+.tb-radar-stage{
+  display:grid;
+  grid-template-columns:1.25fr 1fr;
+  gap:14px;
+  padding:14px;
+  border-radius:15px;
+  background:
+    radial-gradient(ellipse 75% 75% at 32% 50%, rgba(52,211,153,.11), transparent 70%),
+    radial-gradient(ellipse 65% 65% at 80% 20%, rgba(56,189,248,.09), transparent 70%),
+    rgba(7,12,20,.92);
+  border:1px solid rgba(56,189,248,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.r3d-stage-box{
+  position:relative;
+  height:275px;
+  border-radius:12px;
+  overflow:hidden;
+  background:radial-gradient(circle at 50% 56%, rgba(16,32,52,.82), rgba(5,10,17,.96));
+  border:1px solid rgba(255,255,255,.08);
+  cursor:grab;
+  user-select:none;
+}
+.r3d-stage-box:active{cursor:grabbing}
+.r3d-canvas{position:absolute;inset:0;width:100%;height:100%}
+.r3d-overlay{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.r3d-lbl{
+  position:absolute;top:0;left:0;
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 7px;border-radius:6px;
+  background:rgba(6,11,19,.86);
+  border:1px solid rgba(148,163,184,.28);
+  backdrop-filter:blur(4px);
+  white-space:nowrap;
+  transition:border-color .2s, box-shadow .2s;
+}
+.r3d-lbl.hl{
+  border-color:#34d399;
+  box-shadow:0 0 12px rgba(52,211,153,.45);
+}
+.r3d-lbl-name{
+  font-family:var(--mono);font-size:9px;font-weight:800;
+  letter-spacing:.1em;color:#94a3b8;
+}
+.r3d-lbl-val{
+  font-family:var(--mono);font-size:10.5px;font-weight:900;color:#e2e8f0;
+}
+.r3d-lbl-val b{color:#6ee7b7}
+.r3d-lbl-val em{font-style:normal;color:#fbbf24;font-weight:700;font-size:9.5px}
+.r3d-lbl-val.win b{color:#4ade80}
+.r3d-lbl-val.lose b{color:#fda4af}
+.r3d-hint{
+  position:absolute;bottom:8px;left:10px;right:10px;z-index:3;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  pointer-events:none;
+}
+.r3d-legend{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:3px 8px;border-radius:6px;
+  background:rgba(5,10,17,.82);border:1px solid rgba(255,255,255,.08);
+  font-size:10px;font-weight:700;color:#cbd5e1;
+}
+.r3d-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+.r3d-dot.a{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.8)}
+.r3d-dot.b{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.75)}
+.r3d-drag-tag{
+  font-family:var(--mono);font-size:9.5px;color:#7f93a8;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 7px;border-radius:6px;
+  background:rgba(5,10,17,.75);border:1px solid rgba(255,255,255,.07);
+}
+
+/* Columna derecha del escenario 3D: Índice de poder + selector interactivo de rival */
+.tb-radar-side{
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;
+}
+.tb-power-head{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:11px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+}
+.tb-ring-wrap{
+  position:relative;width:64px;height:64px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+}
+.tb-ring-svg{width:64px;height:64px;transform:rotate(-90deg)}
+.tb-ring-bg{fill:none;stroke:rgba(148,163,184,.16);stroke-width:5.5}
+.tb-ring-fg{
+  fill:none;stroke:#34d399;stroke-width:5.5;stroke-linecap:round;
+  transition:stroke-dashoffset .55s cubic-bezier(.16,1,.3,1), stroke .3s;
+  filter:drop-shadow(0 0 6px rgba(52,211,153,.55));
+}
+.tb-ring-num{
+  position:absolute;font-family:var(--mono);font-size:17px;font-weight:900;color:#fff;
+}
+.tb-power-meta{min-width:0}
+.tb-power-kicker{
+  font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:.12em;
+  text-transform:uppercase;color:#6ee7b7;
+}
+.tb-power-title{font-size:13px;font-weight:800;color:#fff;margin-top:2px}
+.tb-power-sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+.tb-cmp-box{
+  display:flex;flex-direction:column;gap:7px;
+  padding:10px 12px;border-radius:11px;
+  background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.08);
+}
+.tb-cmp-label{
+  font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:#93c5fd;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.tb-cmp-pills{display:flex;flex-wrap:wrap;gap:5px}
+.tb-cmp-pill{
+  appearance:none;cursor:pointer;font-family:inherit;
+  padding:4px 8px;border-radius:7px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(8,14,22,.85);
+  color:#cbd5e1;font-size:10.8px;font-weight:700;
+  transition:all .15s;
+}
+.tb-cmp-pill:hover{border-color:rgba(245,158,11,.55);color:#fff}
+.tb-cmp-pill.active{
+  border-color:rgba(245,158,11,.8);
+  background:rgba(245,158,11,.18);
+  color:#fef3c7;
+}
+.tb-cmp-sel{
+  width:100%;padding:6px 9px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.13);background:rgba(6,11,18,.92);
+  color:#e2e8f0;font-family:inherit;font-size:11.5px;font-weight:600;
+  cursor:pointer;
+}
+
+/* Barras animadas dentro de los 3 pilares de estadísticas del pop-up */
+.tb-stat-row{
+  flex-direction:column;align-items:stretch;gap:4px;
+  padding-bottom:7px;
+}
+.tb-stat-top{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+.tb-stat-bar{
+  position:relative;height:5px;border-radius:99px;overflow:hidden;
+  background:rgba(148,163,184,.14);
+}
+.tb-stat-bar-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--plc,#38bdf8) 70%, #0ea5e9 30%), var(--plc,#38bdf8));
+  box-shadow:0 0 10px color-mix(in srgb, var(--plc,#38bdf8) 55%, transparent);
+  transition:width .55s cubic-bezier(.16,1,.3,1);
+}
+.tb-stat-bar-fill.boost{
+  background:linear-gradient(90deg, #10b981, #34d399);
+  box-shadow:0 0 10px rgba(52,211,153,.55);
+}
+.tb-stat-bar-fill.violet{
+  background:linear-gradient(90deg, #8b5cf6, #c4b5fd);
+  box-shadow:0 0 10px rgba(167,139,250,.55);
+}
+
+/* Tarjetas de rival clickeables para superponer en el Radar 3D */
+.tb-rival-card{
+  cursor:pointer;
+  transition:border-color .18s, transform .18s, box-shadow .18s;
+}
+.tb-rival-card:hover{
+  border-color:rgba(245,158,11,.45);
+  transform:translateY(-1px);
+}
+.tb-rival-card.active-cmp{
+  border-color:rgba(245,158,11,.78);
+  box-shadow:0 0 22px rgba(245,158,11,.15), inset 0 0 0 1px rgba(245,158,11,.25);
+}
+.tb-rival-badge-3d{
+  font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;padding:2px 6px;border-radius:5px;
+  background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5);color:#fde68a;
+}
+.tb-rival-mini-bars{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  padding:6px 8px;border-radius:8px;
+  background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);
+}
+.tb-rmb-item{display:flex;flex-direction:column;gap:3px}
+.tb-rmb-top{
+  display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:#94a3b8;
+}
+.tb-rmb-top b.win{color:#4ade80}
+.tb-rmb-top b.lose{color:#fb7185}
+.tb-rmb-track{
+  position:relative;height:4px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden;
+}
+.tb-rmb-me{
+  position:absolute;top:0;left:0;bottom:0;border-radius:99px;
+  background:#34d399;transition:width .5s cubic-bezier(.16,1,.3,1);
+}
+.tb-rmb-rv{
+  position:absolute;top:-1px;bottom:-1px;width:2px;background:#f59e0b;
+  box-shadow:0 0 5px #f59e0b;transition:left .5s cubic-bezier(.16,1,.3,1);
+}
+
+/* ==========================================================================
+   VISTA GENERAL INTERACTIVA (PERFILES DIRECTOS + TELEMETRÍA ANIMADA + RADAR SVG)
+   ========================================================================== */
+.wb-style-strip{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:9px 12px;border-radius:12px;
+  background:rgba(9,15,24,.78);border:1px solid rgba(255,255,255,.08);
+}
+.wb-telemetry-layout{
+  display:grid;
+  grid-template-columns:1.55fr 1fr;
+  gap:12px;
+  align-items:stretch;
+}
+.wb-stats-panel.animated{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  margin:0;
+}
+.wb-stat-meter{
+  position:relative;height:6px;border-radius:99px;
+  background:rgba(148,163,184,.15);margin-top:6px;overflow:visible;
+}
+.wb-stat-meter-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg, #0ea5e9, #34d399);
+  box-shadow:0 0 10px rgba(52,211,153,.35);
+  transition:width .55s cubic-bezier(.16,1,.3,1);
+}
+.wb-stat-meta-tick{
+  position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:2px;
+  background:#ffbf29;box-shadow:0 0 6px rgba(255,191,41,.85);
+}
+.wb-svg-radar-card{
+  background:linear-gradient(160deg, rgba(11,19,31,.92), rgba(7,12,20,.96));
+  border:1px solid rgba(56,189,248,.18);
+  border-radius:14px;padding:12px 14px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+}
+.wb-svg-radar-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.wb-svg-radar-head h4{
+  margin:0;font-size:11.5px;font-weight:900;letter-spacing:.12em;
+  text-transform:uppercase;color:#93c5fd;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.wb-svg-radar-wrap{
+  width:100%;display:flex;justify-content:center;align-items:center;
+}
+.wb-svg-radar-wrap svg{width:100%;max-width:255px;height:auto;overflow:visible}
+.wb-radar-poly{
+  transition:all .45s cubic-bezier(.16,1,.3,1);
+}
+.wb-svg-radar-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding-top:6px;border-top:1px solid rgba(255,255,255,.07);
+}
+
+/* Micro-barras en tarjetas del Tier List (escaneo visual inmediato) */
+.jc-card-anim{animation:cardFadeUp .28s cubic-bezier(.16,1,.3,1) both}
+.jc-mini-bars{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  margin-top:2px;
+}
+.jc-mb{display:flex;flex-direction:column;gap:2px}
+.jc-mb-lbl{
+  display:flex;justify-content:space-between;font-family:var(--mono);
+  font-size:9px;color:#8fa3b3;
+}
+.jc-mb-lbl b{color:#e2e8f0}
+.jc-mb-trk{
+  height:3.5px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden;
+}
+.jc-mb-fill{
+  height:100%;border-radius:99px;transition:width .45s ease;
+}
+
+/* ==========================================================================
+   SUBPESTAÑA COMPARAR 1v1 (DUELO INTERACTIVO CON THREE.JS RADAR 3D)
+   ========================================================================== */
+.cmp-shell{display:flex;flex-direction:column;gap:14px}
+.cmp-topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 14px;border-radius:14px;
+  background:rgba(9,15,24,.88);border:1px solid rgba(255,255,255,.09);
+}
+.cmp-fighters{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.cmp-fighter-chip{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 10px;border-radius:10px;
+  background:rgba(16,185,129,.12);border:1px solid rgba(52,211,153,.45);
+  color:#ecfdf5;font-size:12.5px;font-weight:800;
+}
+.cmp-fighter-chip.b{
+  background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.48);color:#fef3c7;
+}
+.cmp-fighter-chip img{width:38px;height:24px;object-fit:contain}
+.cmp-vs-tag{
+  font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:.12em;
+  color:#94a3b8;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.05);
+}
+.cmp-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cmp-quick-picks{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.cmp-qpill{
+  appearance:none;cursor:pointer;font-family:inherit;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 9px;border-radius:9px;
+  border:1px solid rgba(255,255,255,.10);background:rgba(9,15,24,.82);
+  color:#cbd5e1;font-size:11.5px;font-weight:700;transition:all .15s;
+}
+.cmp-qpill img{width:26px;height:17px;object-fit:contain}
+.cmp-qpill:hover{border-color:rgba(245,158,11,.55);color:#fff;transform:translateY(-1px)}
+.cmp-qpill.active{
+  border-color:rgba(245,158,11,.85);background:rgba(245,158,11,.18);color:#fef3c7;
+}
+.cmp-stage-grid{
+  display:grid;grid-template-columns:1.05fr 1.25fr;gap:14px;align-items:stretch;
+}
+.cmp-radar-panel{
+  display:flex;flex-direction:column;gap:10px;
+  padding:14px;border-radius:15px;
+  background:linear-gradient(165deg, rgba(11,19,31,.94), rgba(6,11,19,.98));
+  border:1px solid rgba(56,189,248,.22);
+}
+.cmp-radar-panel .r3d-stage-box{height:310px}
+.cmp-verdict-box{
+  padding:11px 13px;border-radius:11px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+  border-left:3px solid #34d399;
+  display:flex;flex-direction:column;gap:6px;
+}
+.cmp-verdict-box h5{
+  margin:0;font-size:11px;font-weight:900;letter-spacing:.12em;
+  text-transform:uppercase;color:#6ee7b7;
+}
+.cmp-ttk-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+}
+.cmp-ttk-pill{
+  padding:7px 9px;border-radius:8px;
+  background:rgba(8,14,22,.82);border:1px solid rgba(255,255,255,.08);
+  font-size:11px;color:#cbd5e1;
+}
+.cmp-ttk-pill strong{display:block;font-family:var(--mono);font-size:14px;margin-top:2px}
+.cmp-ttk-pill.a strong{color:#4ade80}
+.cmp-ttk-pill.b strong{color:#fbbf24}
+
+.cmp-bars-card{
+  padding:14px 16px;border-radius:15px;
+  background:rgba(9,15,24,.90);border:1px solid rgba(255,255,255,.09);
+  display:flex;flex-direction:column;gap:11px;
+}
+.cmp-bars-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.07);
+}
+.cmp-bars-head .b-count-badge{white-space:nowrap;flex:0 0 auto}
+.cmp-bars-head h4{
+  margin:0;font-size:11.5px;font-weight:900;letter-spacing:.12em;
+  text-transform:uppercase;color:#93c5fd;
+}
+.cmp-bar-row{
+  display:flex;flex-direction:column;gap:5px;
+  padding:6px 8px;border-radius:9px;
+  background:rgba(255,255,255,.02);border:1px solid transparent;
+  cursor:pointer;transition:border-color .16s, background .16s;
+}
+.cmp-bar-row:hover{
+  border-color:rgba(56,189,248,.32);background:rgba(56,189,248,.05);
+}
+.cmp-bar-meta{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:11.5px;
+}
+.cmp-val-a{font-weight:800;color:#cbd5e1;text-align:left}
+.cmp-val-a.win{color:#4ade80}
+.cmp-val-b{font-weight:800;color:#cbd5e1;text-align:right}
+.cmp-val-b.win{color:#fbbf24}
+.cmp-metric-lbl{
+  font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:#94a3b8;text-align:center;
+}
+.cmp-duel-tracks{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+}
+.cmp-track-l,.cmp-track-r{
+  height:6px;border-radius:99px;background:rgba(148,163,184,.14);overflow:hidden;
+  display:flex;
+}
+.cmp-track-l{justify-content:flex-end}
+.cmp-track-r{justify-content:flex-start}
+.cmp-fill-a{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg, #059669, #34d399);
+  transition:width .55s cubic-bezier(.16,1,.3,1);
+}
+.cmp-fill-b{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition:width .55s cubic-bezier(.16,1,.3,1);
+}
+
 @media (max-width: 820px){
-  .tb-why-grid,.tb-pillars,.tb-rivals-grid,.tb-tracks-list,.tb-mods-row{
+  .tb-why-grid,.tb-pillars,.tb-rivals-grid,.tb-tracks-list,.tb-mods-row,
+  .tb-radar-stage,.wb-telemetry-layout,.cmp-stage-grid{
     grid-template-columns:1fr;
   }
+  .wb-stats-panel.animated{grid-template-columns:1fr}
   .tb-modal{max-height:94vh;border-radius:16px}
   .tb-header,.tb-body,.tb-footer,.tb-profile-strip{padding-left:14px;padding-right:14px}
+  .r3d-stage-box{height:245px}
 }
