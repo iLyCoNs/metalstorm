@@ -1635,7 +1635,7 @@
     const preferredOrder = mode === 'SA'
       ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000']
       : mode === 'OP'
-        ? ['f22', 'su57', 'rafale', 'tornado', 'su35s', 'f23', 'kf21']
+        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'f23', 'typhoon-v2']
         : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2'];
 
     const rivals = [];
@@ -1975,7 +1975,7 @@
     const pref = mode === 'SA'
       ? ['f22', 'su57', 'typhoon-v2', 'f16-v2', 'kf21', 'jas39', 'mirage-2000', 'rafale']
       : mode === 'OP'
-        ? ['f22', 'su57', 'rafale', 'tornado', 'su35s', 'f23', 'kf21', 'jas39']
+        ? ['f22', 'su57', 'rafale', 'jas39', 'f16-v2', 'f23', 'typhoon-v2', 'mirage-2000']
         : ['f22', 'rafale', 'su57', 'jas39', 'mirage-2000', 'mig19', 'typhoon-v2', 'f16-v2'];
     const list = [];
     for (const rid of pref) {
